@@ -5,7 +5,7 @@ import { ContextDetectorService } from './context-detector.service';
 import { ProfileGateService } from './profile-gate.service';
 
 // Below this the user is asked to check the record E1 found.
-export const LOW_RECORD_CONFIDENCE = 70;
+export const LOW_RECORD_CONFIDENCE = 80;
 
 export type RecordStatus = 'found' | 'notInProfile' | 'notFound' | 'error';
 

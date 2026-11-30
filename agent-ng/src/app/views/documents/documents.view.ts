@@ -42,6 +42,9 @@ export class DocumentsView implements OnInit, OnDestroy {
   error = '';
   context: RecordContext | null = null;
   activeSystem = '';
+  profileSystems: string[] = [];
+  defaultSystem = '';
+  switching = false;
   systemCollapsed = false;
   documents: UcebDocument[] = [];
   columns: string[] | null = null;
@@ -145,7 +148,32 @@ export class DocumentsView implements OnInit, OnDestroy {
 
   private async loadLobName(): Promise<void> {
     const gate = await this.gate.check().catch(() => null);
-    if (gate?.state === 'allowed') this.lobName = lobLabel(this.translate, gate.match.profile.lob);
+    if (gate?.state === 'allowed') {
+      this.lobName = lobLabel(this.translate, gate.match.profile.lob);
+      this.profileSystems = gate.match.profile.systems;
+      this.defaultSystem = gate.match.profile.defaultSystem;
+      this.cdr.detectChanges();
+    }
+  }
+
+  // Dropdown (profiles with several systems): the default is used until the user picks another one.
+  async switchSystem(system: string): Promise<void> {
+    if (!system || system === this.activeSystem || this.switching) return;
+    this.switching = true;
+    const previous = this.activeSystem;
+    try {
+      this.activeSystem = await this.systems.setActive(system);
+      this.snackBar.open(this.translate.instant('documents.system.switched', { system }), undefined, { panelClass: 'satori', duration: 4000 });
+      await Promise.all([this.reload(), this.loadDocTypes()]);
+    } catch {
+      this.activeSystem = previous;
+      this.snackBar.open(this.translate.instant('documents.system.switchError', { system }), this.translate.instant('actions.dismiss'), {
+        panelClass: 'satori',
+      });
+    } finally {
+      this.switching = false;
+      this.cdr.detectChanges();
+    }
   }
 
   async ngOnInit(): Promise<void> {

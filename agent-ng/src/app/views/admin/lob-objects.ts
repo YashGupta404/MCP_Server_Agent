@@ -24,6 +24,11 @@ const LOB_OBJECTS: Record<string, LobObjectDef[]> = {
     { value: 'sc_req_item', icon: 'tasks_edit', popular: false },
   ],
   workday: [{ value: 'employee', icon: 'user_square', popular: true }],
+  jira: [
+    { value: 'issue', icon: 'ticket_star', popular: true },
+    { value: 'project', icon: 'folder', popular: true },
+    { value: 'sprint', icon: 'sync', popular: false },
+  ],
 };
 
 export function lobObjects(lob: string | null | undefined): LobObjectDef[] {

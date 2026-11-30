@@ -8,8 +8,9 @@ import { ProfileGateService } from '../../services/profile-gate.service';
 import { SystemConfigService } from '../../services/system-config.service';
 import { SystemConfig } from '../../types/system-config.model';
 
-// checking -> ready (profile found: its systems only) | blocked (no profile) | noPage (no web page in the tab) | error
-type GateView = 'checking' | 'ready' | 'blocked' | 'noPage' | 'error';
+// checking -> connecting (profile found: its default system is entered) | blocked (no profile) | noPage | error.
+// ready is only shown when none of the profile's systems is available.
+type GateView = 'checking' | 'connecting' | 'ready' | 'blocked' | 'noPage' | 'error';
 
 @Component({
   selector: 'agent-ecm-picker',
@@ -92,18 +93,35 @@ export class EcmPickerView implements OnInit, OnDestroy {
         .map((s) => ({ ...byName.get(s)!, isDefault: s === profile.defaultSystem }))
         .sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault));
       this.missing = profile.systems.filter((s) => !byName.has(s));
-      this.gate = 'ready';
-      // Came back from a page without a profile: continue where the user was if the system is still offered.
-      if (this.resume && this.configs.some((c) => c.friendlyName === this.active)) {
-        this.resume = false;
-        this.connected = this.active;
-        void this.router.navigate(['/documents']);
+      // Enter directly: the system already in use when coming back to an allowed page, otherwise the default.
+      const target =
+        this.resume && this.configs.some((c) => c.friendlyName === this.active)
+          ? this.active
+          : (this.configs.find((c) => c.isDefault) ?? this.configs[0])?.friendlyName;
+      this.resume = false;
+      if (target) {
+        await this.enter(target);
+        return;
       }
+      this.gate = 'ready';
     } catch (e: any) {
       this.error = e?.message || this.translate.instant('ecm.loadError');
       this.gate = 'error';
     } finally {
       this.render();
+    }
+  }
+
+  private async enter(system: string): Promise<void> {
+    this.gate = 'connecting';
+    this.selecting = system;
+    this.render();
+    try {
+      if (this.active !== system) this.active = await this.systems.setActive(system);
+      this.connected = this.active;
+      await this.router.navigate(['/documents']);
+    } finally {
+      this.selecting = '';
     }
   }
 

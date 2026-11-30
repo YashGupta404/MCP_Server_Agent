@@ -6,7 +6,7 @@ import { ContextDetectorService } from './context-detector.service';
 import { DocumentService } from './document.service';
 
 // A document keyword below this is called out for review (advice only; it doesn't block the upload).
-export const LOW_KEYWORD_CONFIDENCE = 85;
+export const LOW_KEYWORD_CONFIDENCE = 80;
 
 export type KeywordSource = 'lob' | 'document' | 'manual';
 export type ValueOrigin = 'document' | 'page' | 'record' | 'none';

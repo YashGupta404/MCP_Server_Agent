@@ -17,7 +17,7 @@ static class ProfilePreparer
         string Phase, string Status, string? System = null, string? BusinessObject = null, string? ObjectLabel = null,
         string? DocumentType = null, string? Name = null, int? Count = null, int? Confidence = null, string? Detail = null);
 
-    private const int MaxParallelAgentCalls = 4;
+    private const int MaxParallelAgentCalls = 8;
 
     // Shared context for agent calls: concurrency gate, progress sink and collected errors.
     public sealed class Runner : IDisposable

@@ -7,6 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { BffError } from '../../services/bff/bff-api.service';
 import { ContextDetectorService } from '../../services/context-detector.service';
 import { ProfileAdminService } from '../../services/profile-admin.service';
+import { ProfileGateService } from '../../services/profile-gate.service';
 import { SystemConfigService } from '../../services/system-config.service';
 import {
   BusinessObjectRef,
@@ -88,6 +89,7 @@ export class ProfileWizardView implements OnInit, OnDestroy {
 
   customLabel = '';
   customValue = '';
+  customDescription = '';
 
   prepareState: PrepareState = 'idle';
   feed: FeedItem[] = [];
@@ -111,6 +113,7 @@ export class ProfileWizardView implements OnInit, OnDestroy {
 
   constructor(
     private readonly admin: ProfileAdminService,
+    private readonly gate: ProfileGateService,
     private readonly systemConfigs: SystemConfigService,
     private readonly context: ContextDetectorService,
     private readonly translate: TranslateService,
@@ -124,6 +127,14 @@ export class ProfileWizardView implements OnInit, OnDestroy {
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
     this.isNew = !id;
+    // One profile per LOB tenant: a page that already has a profile opens that profile (local lookup, no AI).
+    if (this.isNew) {
+      const existing = await this.gate.check(true).catch(() => null);
+      if (existing?.state === 'allowed') {
+        this.openExisting(existing.match.profile.id, existing.host);
+        return;
+      }
+    }
     // A1 does not need the system list, so it starts right away instead of after it.
     if (this.isNew) void this.identify();
     try {
@@ -179,6 +190,13 @@ export class ProfileWizardView implements OnInit, OnDestroy {
       const t = await this.admin.identifyTenant(tab.url, tab.title);
       this.draft.lob = t.lob;
       this.draft.identifier = { hostName: t.hostName, pathParam: t.pathParam, queryParam: t.queryParam };
+      if (this.isNew) {
+        const existing = await this.findProfileFor(this.draft.identifier);
+        if (existing) {
+          this.openExisting(existing, t.hostName);
+          return;
+        }
+      }
       this.draft.lobTenantName = t.tenantName;
       if (!this.draft.name) this.draft.name = t.tenantName;
       this.tenantConfidence = t.confidence;
@@ -253,18 +271,22 @@ export class ProfileWizardView implements OnInit, OnDestroy {
     if (!this.customTpl) return;
     this.customLabel = '';
     this.customValue = '';
+    this.customDescription = '';
     this.customRef = this.dialog.open(this.customTpl, { panelClass: 'satori', width: '400px', maxWidth: '92vw' });
   }
 
   submitCustom(form: NgForm): void {
     const valueControl = form.controls['value'];
     const value = this.customValue.trim().toLowerCase();
-    if (value && this.isObjectSelected(value)) valueControl?.setErrors({ duplicate: true });
+    // The business object type ID must be unique among the selected and the built-in objects.
+    if (value && (this.isObjectSelected(value) || this.catalog.some((o) => o.value.toLowerCase() === value)))
+      valueControl?.setErrors({ duplicate: true });
     if (form.invalid) {
       form.control.markAllAsTouched();
       return;
     }
-    this.addObject({ label: this.customLabel.trim(), value, custom: true });
+    const description = this.customDescription.trim();
+    this.addObject({ label: this.customLabel.trim(), value, custom: true, ...(description ? { description } : {}) });
     this.customRef?.close();
   }
 
@@ -418,7 +440,7 @@ export class ProfileWizardView implements OnInit, OnDestroy {
       const res = await this.admin.save(this.draft);
       this.dirty = false;
       const applied = Object.values(res.profile.applied ?? {});
-      const failed = applied.filter((a) => !a.ok).length;
+      const failed = applied.filter((a) => !a.ok && !a.pending).length;
       this.toast(
         failed
           ? this.translate.instant('admin.save.partial', { failed, total: applied.length })
@@ -518,6 +540,20 @@ export class ProfileWizardView implements OnInit, OnDestroy {
 
   private markDirty(): void {
     this.dirty = true;
+  }
+
+  private async findProfileFor(id: IntegrationProfile['identifier']): Promise<string | null> {
+    const same = (a: string, b: string) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+    const profiles = await this.admin.list().catch(() => [] as IntegrationProfile[]);
+    const match = profiles.find(
+      (p) => same(p.identifier.hostName, id.hostName) && same(p.identifier.pathParam, id.pathParam) && same(p.identifier.queryParam, id.queryParam),
+    );
+    return match?.id ?? null;
+  }
+
+  private openExisting(profileId: string, host: string): void {
+    this.toast(this.translate.instant('admin.wizard.existing', { host }));
+    void this.router.navigate(['/admin', profileId], { replaceUrl: true });
   }
 
   private showErrors(): void {

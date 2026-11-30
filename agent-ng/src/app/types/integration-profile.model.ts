@@ -9,6 +9,7 @@ export interface BusinessObjectRef {
   label: string;
   value: string;
   custom: boolean;
+  description?: string | null;
 }
 
 export type KeywordSource = 'lob' | 'document' | 'manual';
@@ -42,6 +43,7 @@ export interface SystemSolution {
 
 export interface ApplyResult {
   ok: boolean;
+  pending?: boolean;
   error?: string | null;
   backup?: string | null;
   at: string;

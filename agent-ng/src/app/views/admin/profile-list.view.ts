@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
@@ -15,11 +15,12 @@ type ViewState = 'loading' | 'loaded' | 'empty' | 'error';
   styleUrls: ['./admin.shared.scss', './profile-list.view.scss'],
   standalone: false,
 })
-export class ProfileListView implements OnInit {
+export class ProfileListView implements OnInit, OnDestroy {
   state: ViewState = 'loading';
   error = '';
   profiles: IntegrationProfile[] = [];
   readonly ghosts = [1, 2, 3];
+  private pollTimer?: ReturnType<typeof setTimeout>;
 
   deleteTarget: IntegrationProfile | null = null;
   deleting = false;
@@ -39,12 +40,20 @@ export class ProfileListView implements OnInit {
     void this.load();
   }
 
-  async load(): Promise<void> {
-    this.state = 'loading';
+  ngOnDestroy(): void {
+    clearTimeout(this.pollTimer);
+  }
+
+  // quiet: refresh in place (no ghost cards) while a profile is still being written to UCEB.
+  async load(quiet = false): Promise<void> {
+    clearTimeout(this.pollTimer);
+    if (!quiet) this.state = 'loading';
     this.error = '';
     try {
       this.profiles = await this.admin.list();
       this.state = this.profiles.length ? 'loaded' : 'empty';
+      if (this.profiles.some((p) => Object.values(p.applied ?? {}).some((r) => r.pending)))
+        this.pollTimer = setTimeout(() => void this.load(true), 3000);
     } catch (e: any) {
       this.error = e?.message || this.translate.instant('admin.profiles.loadError');
       this.state = 'error';
@@ -68,6 +77,7 @@ export class ProfileListView implements OnInit {
   applyStatus(p: IntegrationProfile): { status: SatTagStatus; key: string } {
     const results = Object.values(p.applied ?? {});
     if (!results.length) return { status: 'neutral', key: 'admin.profiles.status.notApplied' };
+    if (results.some((r) => r.pending)) return { status: 'info', key: 'admin.profiles.status.applying' };
     return results.every((r) => r.ok)
       ? { status: 'success', key: 'admin.profiles.status.applied' }
       : { status: 'warning', key: 'admin.profiles.status.failed' };

@@ -53,10 +53,16 @@
     <div class="docs__card docs__systemCard">
       <div class="docs__systemTop">
         <mat-icon class="docs__cloud" svgIcon="cloud" aria-hidden="true"></mat-icon>
-        <button class="docs__systemName" type="button" (click)="changeSystem()" [matTooltip]="'documents.system.change' | translate">
-          {{ activeSystem || '\u2014' }}
-        </button>
+        <span class="docs__systemName" *ngIf="profileSystems.length <= 1">{{ activeSystem || '\u2014' }}</span>
         <div class="docs__systemActions">
+          <mat-form-field class="docs__systemSelect" subscriptSizing="dynamic" *ngIf="profileSystems.length > 1">
+            <mat-label>{{ 'documents.system.label' | translate }}</mat-label>
+            <mat-select [value]="activeSystem" (selectionChange)="switchSystem($event.value)" [disabled]="switching" panelClass="satori">
+              <mat-option *ngFor="let s of profileSystems" [value]="s">
+                {{ s === defaultSystem ? ('documents.system.default' | translate: { system: s }) : s }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
           <button matIconButton type="button" (click)="reload()" [disabled]="loading" [attr.aria-label]="'documents.refresh' | translate">
             <mat-icon svgIcon="refresh"></mat-icon>
           </button>

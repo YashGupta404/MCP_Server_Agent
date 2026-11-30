@@ -25,6 +25,8 @@
     "profileSubtitle": "Content systems your admin set up for {{profile}}",
     "default": "default",
     "connecting": "Connecting\u2026",
+    "connectingTitle": "Connecting to your content",
+    "connectingTo": "Connecting to {{system}}\u2026",
     "loadError": "Could not load content systems.",
     "connectError": "Could not connect to that system.",
     "noSystems": "None of the content systems in this integration profile are available. Ask your admin to update the profile.",
@@ -45,7 +47,11 @@
     "refresh": "Refresh documents",
     "collapse": "Collapse record details",
     "system": {
-      "change": "Change content system"
+      "change": "Change content system",
+      "label": "Content system",
+      "default": "{{system}} (default)",
+      "switched": "Switched to {{system}}",
+      "switchError": "Could not switch to {{system}}."
     },
     "actions": {
       "label": "Document actions"
@@ -131,7 +137,7 @@
     "select": "Select {{name}} for upload",
     "keywords": "Keywords for {{name}}",
     "keywordsHint": "Lowest AI keyword confidence: {{score}}",
-    "keywordsHintLow": "Lowest AI keyword confidence: {{score}}. {{count}} below 85%.",
+    "keywordsHintLow": "Lowest AI keyword confidence: {{score}}. {{count}} below 80%.",
     "review": "Review {{name}}",
     "reviewHint": "Check the document and its keyword values",
     "retry": "Read the file again",
@@ -313,6 +319,7 @@
       "delete": "Delete",
       "status": {
         "applied": "Applied",
+        "applying": "Applying\u2026",
         "failed": "Apply failed",
         "notApplied": "Not applied"
       },
@@ -344,7 +351,8 @@
       "prepare": "Prepare with AI",
       "save": "Save profile",
       "saving": "Saving…",
-      "saveNote": "Saving writes the configuration to the selected content systems.",
+      "saveNote": "Saving writes the configuration to the selected content systems in the background.",
+      "existing": "An integration profile already exists for {{host}}. It is opened for editing.",
       "unsaved": "Unsaved changes",
       "discard": {
         "title": "Discard your changes?",
@@ -393,11 +401,13 @@
         "title": "Add business object",
         "label": "Display name",
         "labelHint": "The name admins see, for example Insurance claim.",
-        "value": "API name",
-        "valueHint": "The object's API name in the app, for example insurance_claim__c. Saved in lowercase.",
+        "value": "Business object type ID",
+        "valueHint": "The object's API name in the app, for example insurance_claim__c. Must be unique. Saved in lowercase.",
+        "description": "Description",
+        "descriptionHint": "Optional. What this business object is used for, for example Claims filed by policy holders.",
         "required": "Enter a value.",
         "pattern": "Use letters, numbers and underscores, and start with a letter.",
-        "duplicate": "This business object is already in the list.",
+        "duplicate": "This business object type ID is already used. Enter a unique ID.",
         "cancel": "Cancel",
         "add": "Add business object"
       }
@@ -452,7 +462,12 @@
       "requiredBody": "{{sections}}: confidence is below {{threshold}}%. Open each one and mark it as reviewed.",
       "reviewNow": "Review now",
       "readyBody": "All suggestions meet the confidence threshold.",
-      "inspect": "Show all sections",
+      "inspect": "Show details",
+      "glance": {
+        "title": "Mapping at a glance",
+        "query": "Listed by the query {{query}}",
+        "none": "No document type yet"
+      },
       "confidence": "{{value}}%",
       "status": {
         "reviewed": "Reviewed",
@@ -562,7 +577,7 @@
     "save": {
       "title": "Saving your integration profile",
       "body": "Writing the configuration to {{systems}}. A backup of the current configuration is kept.",
-      "done": "“{{name}}” saved and applied to {{count}} content systems.",
+      "done": "“{{name}}” saved. The configuration is being written to {{count}} content systems.",
       "partial": "Saved, but {{failed}} of {{total}} content systems could not be updated.",
       "error": "Could not save the integration profile.",
       "missingDocs": "Add a document type for {{object}} in {{system}}.",
@@ -586,6 +601,11 @@
       },
       "workday": {
         "employee": { "label": "Employee", "description": "Worker records and employee files" }
+      },
+      "jira": {
+        "issue": { "label": "Issue", "description": "Bugs, stories and tasks" },
+        "project": { "label": "Project", "description": "Projects that group issues" },
+        "sprint": { "label": "Sprint", "description": "Time-boxed iterations of a board" }
       }
     }
   }

@@ -26,7 +26,22 @@
     </div>
   </div>
 
-  <div class="adm__alert adm__alert--info" *ngIf="notes.length">
+  <section class="adm__card rv__glance" [attr.aria-label]="'admin.review.glance.title' | translate">
+    <h3 class="rv__glanceTitle">{{ 'admin.review.glance.title' | translate }}</h3>
+    <div class="rv__glanceRow" *ngFor="let g of glance">
+      <span class="rv__glanceObject">{{ g.object }}</span>
+      <ul class="rv__glanceDocs">
+        <li *ngFor="let d of g.docs" class="rv__glanceDoc" [class.rv__glanceDoc--low]="d.low" [title]="d.query ? ('admin.review.glance.query' | translate: { query: d.query }) : ''">
+          <mat-icon svgIcon="document" aria-hidden="true"></mat-icon>
+          <span>{{ d.name }}</span>
+          <span class="rv__glanceConf">{{ d.confidence }}%</span>
+        </li>
+        <li class="rv__glanceNone" *ngIf="!g.docs.length">{{ 'admin.review.glance.none' | translate }}</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="adm__alert adm__alert--info" *ngIf="notes.length && showSections">
     <mat-icon svgIcon="info" aria-hidden="true"></mat-icon>
     <ul class="adm__alertBody">
       <li *ngFor="let n of notes">{{ n }}</li>

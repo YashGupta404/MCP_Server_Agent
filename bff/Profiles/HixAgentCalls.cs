@@ -38,7 +38,9 @@ sealed class HixAgentCalls
         _log = log;
     }
 
-    private static string Label(BusinessObjectRef o) => $"{(string.IsNullOrWhiteSpace(o.Label) ? o.Value : o.Label)} ({o.Value})";
+    private static string Label(BusinessObjectRef o) =>
+        $"{(string.IsNullOrWhiteSpace(o.Label) ? o.Value : o.Label)} ({o.Value})"
+        + (string.IsNullOrWhiteSpace(o.Description) ? "" : $" - {o.Description.Trim()}");
 
     private static string Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : "";

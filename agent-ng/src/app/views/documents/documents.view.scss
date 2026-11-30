@@ -238,15 +238,16 @@
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--mat-sys-on-surface);
-  cursor: pointer;
   text-align: left;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.docs__systemName:hover {
-  color: var(--mat-sys-primary);
+.docs__systemSelect {
+  width: 220px;
+  max-width: 60vw;
+  font: var(--mat-sys-body-medium);
 }
 .docs__systemActions {
   flex: none;

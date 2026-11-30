@@ -2,7 +2,7 @@ import { DocTypeMapping, IntegrationProfile } from '../../types/integration-prof
 
 // Review rules of the wizard's last step: every section has a confidence; below the threshold the admin must
 // mark it reviewed. A review is tied to a signature of the section's data, so any later edit invalidates it.
-export const REVIEW_THRESHOLD = 85;
+export const REVIEW_THRESHOLD = 80;
 
 export type SectionKey = 'tenant' | 'systems' | 'objects' | 'import' | 'view';
 

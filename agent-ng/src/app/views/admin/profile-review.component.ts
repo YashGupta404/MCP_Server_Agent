@@ -202,6 +202,19 @@ export class ProfileReviewComponent implements OnChanges {
     return `${o?.label || o?.value || object}-${doc.documentTypeName}`;
   }
 
+  // Cursory overview: per business object, the mapped document types of the default system.
+  get glance(): { object: string; docs: { name: string; confidence: number; low: boolean; query: string }[] }[] {
+    const p = this.draft;
+    const system = p.defaultSystem || p.systems[0] || '';
+    return p.businessObjects.map((o) => ({
+      object: o.label || o.value,
+      docs: pairMappings(p, system, o.value).map((d) => {
+        const confidence = Math.min(d.matchConfidence ?? 100, d.importConfidence ?? 100, d.queryId ? (d.viewConfidence ?? 100) : 0);
+        return { name: d.documentTypeName, confidence, low: confidence < REVIEW_THRESHOLD, query: d.queryName || d.queryId || '' };
+      }),
+    }));
+  }
+
   sourceLabel(source: KeywordSource): string {
     return this.translate.instant(`admin.review.import.source.${source}`, { lob: this.lobName });
   }

@@ -348,6 +348,14 @@
   }
 }
 
+.wz__chipDesc {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .wz__aiNote {
   margin-top: 4px;
 }

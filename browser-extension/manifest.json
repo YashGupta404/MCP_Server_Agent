@@ -41,6 +41,7 @@
     "https://*.salesforce.com/*",
     "https://*.force.com/*",
     "https://*.service-now.com/*",
+    "https://*.atlassian.net/*",
     "https://*.workday.com/*",
     "https://*.myworkday.com/*",
     "https://outlook.office.com/*",

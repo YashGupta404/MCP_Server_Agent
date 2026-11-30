@@ -14,7 +14,8 @@
       {
         "label": "Account",
         "value": "account",
-        "custom": false
+        "custom": false,
+        "description": null
       }
     ],
     "systems": [
@@ -118,13 +119,14 @@
       },
       "tenantConfidence": 95
     },
-    "updatedAt": "2026-11-27T12:09:01.8720604+00:00",
+    "updatedAt": "2026-11-30T05:32:06.6824964+00:00",
     "applied": {
       "OnBase9714_Integrations_Agent": {
         "ok": true,
+        "pending": false,
         "error": null,
-        "backup": "C:\\Users\\ygupta\\OneDrive - Hyland\\MCP_Server_Agent\\bff\\config-backups\\profiles\\OnBase9714_Integrations_Agent-20261127-121032.json",
-        "at": "2026-11-27T12:10:31.7873407+00:00"
+        "backup": "C:\\Users\\ygupta\\OneDrive - Hyland\\MCP_Server_Agent\\bff\\config-backups\\profiles\\OnBase9714_Integrations_Agent-20261130-053241.json",
+        "at": "2026-11-30T05:32:06.7107934+00:00"
       }
     }
   }

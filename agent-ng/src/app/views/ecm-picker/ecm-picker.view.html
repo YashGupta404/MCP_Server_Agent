@@ -29,6 +29,17 @@
       </div>
     </ng-container>
 
+    <ng-container *ngSwitchCase="'connecting'">
+      <h1 class="ecm__title">{{ 'ecm.connectingTitle' | translate }}</h1>
+      <p class="ecm__subtitle ecm__checking">
+        <mat-icon svgIcon="database" class="ecm__thinking" aria-hidden="true"></mat-icon>
+        {{ 'ecm.connectingTo' | translate: { system: selecting } }}
+      </p>
+      <div class="ecm__list" aria-hidden="true">
+        <div class="ecm__skeleton" *ngFor="let s of skeletons"></div>
+      </div>
+    </ng-container>
+
     <section *ngSwitchCase="'blocked'" class="ecm__gate" role="status">
       <div class="ecm__gateIcon" aria-hidden="true"><mat-icon svgIcon="dataset_linked"></mat-icon></div>
       <h1 class="ecm__title">{{ 'ecm.gate.title' | translate }}</h1>

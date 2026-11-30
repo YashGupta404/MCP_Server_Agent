@@ -4,14 +4,14 @@
 param(
     [Parameter(Mandatory)] [string] $Path,
     [string] $Method = "POST",
-    [hashtable] $Body,
+    [object] $Body,
     [string] $BaseUrl = "https://localhost:5010"
 )
 $ErrorActionPreference = "Stop"
 $key = (dotnet user-secrets list --project $PSScriptRoot | Where-Object { $_ -like "DevTools:Key = *" }) -replace '^DevTools:Key = ', ''
 if (-not $key) { throw "DevTools:Key is not set in the BFF user-secrets." }
 $params = @{ Method = $Method; Uri = "$BaseUrl$Path"; Headers = @{ "X-BFF-Dev" = $key } }
-if ($Body) { $params.ContentType = "application/json"; $params.Body = ($Body | ConvertTo-Json -Depth 20) }
+if ($Body) { $params.ContentType = "application/json; charset=utf-8"; $params.Body = [Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json -Depth 20)) }
 try {
     $response = Invoke-RestMethod @params
     $response | ConvertTo-Json -Depth 20

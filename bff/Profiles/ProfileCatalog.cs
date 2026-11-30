@@ -150,14 +150,49 @@ static class ProfileCatalog
     // One read per system at a time: a wizard prefetch and the prepare call share the same slow OnBase read.
     private static readonly ConcurrentDictionary<string, Lazy<Task<SystemCatalog>>> InFlight = new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(10);
+    // A cached catalog older than this is not served; the caller waits for a fresh read instead.
+    private static readonly TimeSpan MaxStale = TimeSpan.FromDays(7);
+    private static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web);
+    private static string? _cacheDir;
+    private static IHttpClientFactory? _httpFactory;
+    private static McpOptions? _mcp;
+    private static ILogger? _log;
 
-    public static void Invalidate(string system) => Cache.TryRemove(system, out _);
+    private sealed record Persisted(string System, EcmCatalog Doctypes, JsonArray Queries, JsonObject? SolutionData, DateTimeOffset At);
+
+    // Catalogs are kept on disk so the wizard never waits for the slow OnBase read after a BFF restart.
+    public static void Configure(string cacheDir, IHttpClientFactory httpFactory, McpOptions mcp, ILogger log)
+    {
+        _cacheDir = cacheDir;
+        _httpFactory = httpFactory;
+        _mcp = mcp;
+        _log = log;
+        Directory.CreateDirectory(cacheDir);
+    }
+
+    // Loads the disk copies and refreshes the given systems in the background.
+    public static void Warmup(IEnumerable<string> systems)
+    {
+        foreach (var system in systems.Where(s => !string.IsNullOrWhiteSpace(s)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var cached = Cached(system);
+            if (cached is null || DateTimeOffset.UtcNow - cached.At >= Ttl) RefreshInBackground(system);
+        }
+    }
+
+    // The solution config changed (profile applied): keep serving the catalog, re-read it in the background.
+    public static void Invalidate(string system) => RefreshInBackground(system);
 
     public static async Task<SystemCatalog> GetAsync(IHttpClientFactory httpFactory, McpOptions mcp, string system, bool refresh,
         ILogger log, CancellationToken ct)
     {
-        if (!refresh && Cache.TryGetValue(system, out var cached) && DateTimeOffset.UtcNow - cached.At < Ttl) return cached;
         if (refresh) return await FetchAsync(httpFactory, mcp, system, log, ct);
+        var cached = Cached(system);
+        if (cached is not null && DateTimeOffset.UtcNow - cached.At < MaxStale)
+        {
+            if (DateTimeOffset.UtcNow - cached.At >= Ttl) RefreshInBackground(system);
+            return cached;
+        }
 
         var read = InFlight.GetOrAdd(system, s => new Lazy<Task<SystemCatalog>>(() => SharedFetchAsync(httpFactory, mcp, s, log)));
         return await read.Value.WaitAsync(ct);
@@ -203,6 +238,51 @@ static class ProfileCatalog
         }, ct);
 
         Cache[system] = catalog;
+        Save(catalog, log);
         return catalog;
+    }
+
+    private static SystemCatalog? Cached(string system)
+    {
+        if (Cache.TryGetValue(system, out var cached)) return cached;
+        var path = PathFor(system);
+        if (path is null || !File.Exists(path)) return null;
+        try
+        {
+            var p = System.Text.Json.JsonSerializer.Deserialize<Persisted>(File.ReadAllText(path), Json);
+            if (p is null) return null;
+            var catalog = new SystemCatalog(p.System, p.Doctypes, p.Queries, p.SolutionData, p.At);
+            return Cache.GetOrAdd(system, catalog);
+        }
+        catch (Exception ex)
+        {
+            _log?.LogWarning(ex, "ProfileCatalog: ignoring unreadable cache {Path}", path);
+            return null;
+        }
+    }
+
+    private static void Save(SystemCatalog c, ILogger log)
+    {
+        var path = PathFor(c.System);
+        if (path is null) return;
+        try
+        {
+            var tmp = path + ".tmp";
+            File.WriteAllText(tmp, System.Text.Json.JsonSerializer.Serialize(new Persisted(c.System, c.Doctypes, c.Queries, c.SolutionData, c.At), Json));
+            File.Move(tmp, path, overwrite: true);
+        }
+        catch (Exception ex) { log.LogWarning(ex, "ProfileCatalog: could not write cache {Path}", path); }
+    }
+
+    private static string? PathFor(string system) =>
+        _cacheDir is null ? null : Path.Combine(_cacheDir, string.Concat(system.Select(ch => char.IsLetterOrDigit(ch) ? ch : '_')) + ".json");
+
+    private static void RefreshInBackground(string system)
+    {
+        if (_httpFactory is null || _mcp is null || _log is null) return;
+        var (factory, mcp, log) = (_httpFactory, _mcp, _log);
+        var read = InFlight.GetOrAdd(system, s => new Lazy<Task<SystemCatalog>>(() => SharedFetchAsync(factory, mcp, s, log)));
+        _ = read.Value.ContinueWith(t => log.LogWarning(t.Exception, "ProfileCatalog: background refresh of {System} failed", system),
+            TaskContinuationOptions.OnlyOnFaulted);
     }
 }

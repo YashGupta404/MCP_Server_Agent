@@ -66,6 +66,10 @@ static class HixEndpoints
         var agents = new HixAgentCalls(httpFactory, hix, log);
         static IResult AgentFailed(string error, HixAgentCalls.AgentError e) => Results.Json(new { error, detail = e.Detail }, statusCode: e.Status);
 
+        ProfileCatalog.Configure(Path.Combine(app.Environment.ContentRootPath, "data", "catalog-cache"), httpFactory, mcp, log);
+        // Give the MCP a moment after start-up, then refresh the catalogs of the systems the profiles use.
+        _ = Task.Delay(TimeSpan.FromSeconds(5)).ContinueWith(_ => ProfileCatalog.Warmup(store.All().SelectMany(p => p.Systems)));
+
         // A1 tenant identifier: page URL + title -> LOB, tenant hostname (+ optional path/query) and confidence.
         app.MapPost("/api/admin/tenant/identify", async (HttpContext ctx, TenantIdentifyRequest req) =>
         {
@@ -331,25 +335,46 @@ static class HixEndpoints
 
             if (!string.Equals(ctx.Request.Query["apply"].ToString(), "false", StringComparison.OrdinalIgnoreCase))
             {
-                profile.Applied = new Dictionary<string, ApplyResult>();
-                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(300));
-                foreach (var system in profile.Systems)
-                {
-                    try
-                    {
-                        var catalog = await ProfileCatalog.GetAsync(httpFactory, mcp, system, false, log, cts.Token);
-                        profile.Applied[system] = await ProfileApplier.ApplyAsync(profile, system, catalog, app.Environment.ContentRootPath, httpFactory, mcp, log, cts.Token);
-                    }
-                    catch (Exception ex)
-                    {
-                        log.LogError(ex, "Applying profile {Profile} to {System} failed", profile.Name, system);
-                        profile.Applied[system] = new ApplyResult { Ok = false, Error = ex.Message, At = DateTimeOffset.UtcNow };
-                    }
-                }
+                profile.Applied = profile.Systems.ToDictionary(s => s, _ => new ApplyResult { Pending = true, At = DateTimeOffset.UtcNow });
                 store.Upsert(profile);
+                var apply = ApplyAllAsync(profile.Id, profile.UpdatedAt.Value);
+                // ?wait=true keeps the blocking behaviour (tests); the panel returns at once and the list shows progress.
+                if (string.Equals(ctx.Request.Query["wait"].ToString(), "true", StringComparison.OrdinalIgnoreCase))
+                    profile = await apply ?? profile;
             }
             return Results.Json(new { profile, warnings });
         });
+
+        // Writes every system's solution config of the stored profile; skipped when the profile was saved again meanwhile.
+        async Task<IntegrationProfile?> ApplyAllAsync(string profileId, DateTimeOffset version)
+        {
+            await Task.Yield();
+            var profile = store.Get(profileId);
+            if (profile is null || profile.UpdatedAt != version) return null;
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var applied = new Dictionary<string, ApplyResult>();
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(300));
+            foreach (var system in profile.Systems)
+            {
+                try
+                {
+                    var catalog = await ProfileCatalog.GetAsync(httpFactory, mcp, system, false, log, cts.Token);
+                    applied[system] = await ProfileApplier.ApplyAsync(profile, system, catalog, app.Environment.ContentRootPath, httpFactory, mcp, log, cts.Token);
+                }
+                catch (Exception ex)
+                {
+                    log.LogError(ex, "Applying profile {Profile} to {System} failed", profile.Name, system);
+                    applied[system] = new ApplyResult { Ok = false, Error = ex.Message, At = DateTimeOffset.UtcNow };
+                }
+            }
+            var latest = store.Get(profileId);
+            if (latest is null || latest.UpdatedAt != version) return null;
+            latest.Applied = applied;
+            store.Upsert(latest);
+            log.LogInformation("[apply] {Profile}: {Results} in {Seconds}s", latest.Name,
+                string.Join(", ", applied.Select(a => $"{a.Key}={(a.Value.Ok ? "ok" : a.Value.Error)}")), Math.Round(watch.Elapsed.TotalSeconds, 1));
+            return latest;
+        }
 
         // End user: the page URL is looked up in the stored profiles (data/profiles.json), no AI call; without a
         // matching profile the integration is blocked.

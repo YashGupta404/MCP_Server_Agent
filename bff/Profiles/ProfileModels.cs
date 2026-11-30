@@ -33,6 +33,7 @@ sealed class BusinessObjectRef
     public string Label { get; set; } = "";
     public string Value { get; set; } = "";
     public bool Custom { get; set; }
+    public string? Description { get; set; }
 }
 
 sealed class SystemSolution
@@ -76,6 +77,8 @@ sealed class KeywordMapping
 sealed class ApplyResult
 {
     public bool Ok { get; set; }
+    // Saving returns at once; the solution config is written to UCEB in the background.
+    public bool Pending { get; set; }
     public string? Error { get; set; }
     public string? Backup { get; set; }
     public DateTimeOffset At { get; set; }
