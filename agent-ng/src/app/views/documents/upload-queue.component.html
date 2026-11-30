@@ -1,0 +1,122 @@
+<section class="uq">
+  <p class="uq__empty" *ngIf="!target">{{ 'queue.noRecord' | translate }}</p>
+
+  <ng-container *ngIf="target">
+    <div class="uq__head">
+      <h2 class="uq__title">{{ 'queue.title' | translate: { type: target.object.label || target.object.value } }}</h2>
+      <p class="uq__sub">{{ 'queue.subtitle' | translate }}</p>
+    </div>
+
+    <div
+      class="uq__drop"
+      [class.uq__drop--over]="dragging"
+      (dragover)="$event.preventDefault(); dragging = true"
+      (dragleave)="dragging = false"
+      (drop)="onDrop($event)"
+    >
+      <mat-icon svgIcon="cloud_upload" aria-hidden="true"></mat-icon>
+      <span>{{ 'queue.drop' | translate }}</span>
+      <button matButton="outlined" type="button" (click)="picker.click()">{{ 'queue.browse' | translate }}</button>
+      <input #picker class="uq__picker" type="file" multiple tabindex="-1" aria-hidden="true" (change)="onPicked(picker)" />
+    </div>
+
+    <ul class="uq__tiles" *ngIf="items.length">
+      <li
+        class="uq__tile"
+        *ngFor="let item of items; trackBy: trackById"
+        [class.uq__tile--selected]="item.id === selectedId"
+        [class.uq__tile--low]="isLow(item) || hasErrors(item)"
+        [class.uq__tile--done]="item.status === 'uploaded'"
+      >
+        <div class="uq__row">
+          <button
+            type="button"
+            class="uq__select"
+            (click)="select(item)"
+            [attr.aria-pressed]="item.id === selectedId"
+            [attr.aria-label]="'queue.select' | translate: { name: item.file.name }"
+          >
+            <span class="uq__thumb">
+              <img *ngIf="thumbs.get(item.id) as url; else fileIcon" [src]="url" alt="" />
+              <ng-template #fileIcon><mat-icon [svgIcon]="icon(item)" aria-hidden="true"></mat-icon></ng-template>
+              <span class="uq__format">{{ format(item) }}</span>
+              <span class="uq__check" *ngIf="item.id === selectedId" aria-hidden="true"><mat-icon svgIcon="check"></mat-icon></span>
+            </span>
+            <span class="uq__info">
+              <strong class="uq__name" [title]="item.file.name">{{ item.file.name }}</strong>
+              <span class="uq__type">
+                {{ busy(item) ? ('queue.type.identifying' | translate) : typeName(item) || ('queue.type.none' | translate) }}
+              </span>
+              <span class="uq__meta">{{ size(item) }} &middot; {{ format(item) }}</span>
+              <sat-status-tag [status]="status(item).tone" [hideIcon]="busy(item)">{{ status(item).key | translate }}</sat-status-tag>
+            </span>
+          </button>
+
+          <div class="uq__tools">
+            <button
+              matButton
+              type="button"
+              class="uq__key"
+              [class.uq__key--low]="isLow(item)"
+              (click)="toggleKeywords(item)"
+              [disabled]="busy(item) || !item.candidates.length"
+              [attr.aria-expanded]="openId === item.id"
+              [attr.aria-controls]="'uq-kw-' + item.id"
+              [attr.aria-label]="('queue.keywords' | translate: { name: item.file.name }) + '. ' + scoreHint(item)"
+              [matTooltip]="scoreHint(item)"
+            >
+              <mat-icon svgIcon="key"></mat-icon>{{ busy(item) ? '…' : scoreText(item) }}
+            </button>
+            <button
+              matIconButton
+              type="button"
+              (click)="review(item)"
+              [disabled]="busy(item) || !item.candidates.length"
+              [attr.aria-label]="'queue.review' | translate: { name: item.file.name }"
+              [matTooltip]="'queue.reviewHint' | translate"
+            >
+              <mat-icon svgIcon="scan_document"></mat-icon>
+            </button>
+            <button
+              matIconButton
+              type="button"
+              *ngIf="item.status === 'failed' && !item.candidates.length"
+              (click)="queue.retry(item)"
+              [attr.aria-label]="'queue.retry' | translate"
+              [matTooltip]="'queue.retry' | translate"
+            >
+              <mat-icon svgIcon="refresh"></mat-icon>
+            </button>
+            <button
+              matIconButton
+              type="button"
+              (click)="remove(item)"
+              [disabled]="item.status === 'uploading'"
+              [attr.aria-label]="(item.status === 'uploaded' ? 'queue.dismiss' : 'queue.remove') | translate: { name: item.file.name }"
+            >
+              <mat-icon svgIcon="x_small"></mat-icon>
+            </button>
+          </div>
+        </div>
+
+        <mat-progress-bar *ngIf="busy(item) || item.status === 'uploading'" mode="indeterminate"></mat-progress-bar>
+        <p class="uq__error" *ngIf="item.error" role="alert">{{ item.error }}</p>
+
+        <div class="uq__keywords" *ngIf="openId === item.id" [id]="'uq-kw-' + item.id">
+          <agent-keyword-form [item]="item"></agent-keyword-form>
+        </div>
+      </li>
+    </ul>
+
+    <div class="uq__footer" *ngIf="items.length">
+      <button matButton type="button" *ngIf="hasUploaded" (click)="clearUploaded()">{{ 'queue.clearUploaded' | translate }}</button>
+      <span class="uq__spacer"></span>
+      <button matButton="outlined" type="button" [disabled]="!canUploadSelected" (click)="uploadSelected()">
+        {{ 'queue.uploadSelected' | translate }}
+      </button>
+      <button matButton="filled" type="button" [disabled]="uploading || !uploadable.length" (click)="uploadAll()">
+        {{ 'queue.uploadAll' | translate }}
+      </button>
+    </div>
+  </ng-container>
+</section>

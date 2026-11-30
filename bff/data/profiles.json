@@ -1,0 +1,131 @@
+[
+  {
+    "id": "78340f7b-eda7-48a0-a173-13cd436a3761",
+    "name": "orgfarm-478ec77104-dev-ed \u00B7 Salesforce",
+    "lob": "salesforce",
+    "identifier": {
+      "hostName": "orgfarm-478ec77104-dev-ed.develop.lightning.force.com",
+      "pathParam": "",
+      "queryParam": ""
+    },
+    "lobTenantName": "orgfarm-478ec77104-dev-ed \u00B7 Salesforce",
+    "recordIdProperty": "",
+    "businessObjects": [
+      {
+        "label": "Account",
+        "value": "account",
+        "custom": false
+      }
+    ],
+    "systems": [
+      "OnBase9714_Integrations_Agent"
+    ],
+    "defaultSystem": "OnBase9714_Integrations_Agent",
+    "solutions": {
+      "OnBase9714_Integrations_Agent": {
+        "businessObjects": {
+          "account": {
+            "documentTypes": [
+              {
+                "documentTypeId": "205",
+                "documentTypeName": "Invoices",
+                "recordKeywordId": "223",
+                "keywords": [
+                  {
+                    "keywordId": "228",
+                    "name": "Vendor Name",
+                    "dataType": "String",
+                    "required": false,
+                    "source": "document",
+                    "lobProperty": null,
+                    "confidence": 85
+                  },
+                  {
+                    "keywordId": "229",
+                    "name": "Invoice #",
+                    "dataType": "String",
+                    "required": false,
+                    "source": "document",
+                    "lobProperty": null,
+                    "confidence": 95
+                  },
+                  {
+                    "keywordId": "227",
+                    "name": "Invoice Total",
+                    "dataType": "String",
+                    "required": false,
+                    "source": "document",
+                    "lobProperty": null,
+                    "confidence": 90
+                  },
+                  {
+                    "keywordId": "226",
+                    "name": "Invoice Date",
+                    "dataType": "String",
+                    "required": false,
+                    "source": "document",
+                    "lobProperty": null,
+                    "confidence": 95
+                  },
+                  {
+                    "keywordId": "223",
+                    "name": "hfs_sObject_Id",
+                    "dataType": "String",
+                    "required": true,
+                    "source": "lob",
+                    "lobProperty": "Id",
+                    "confidence": 95
+                  },
+                  {
+                    "keywordId": "224",
+                    "name": "hfs_sObject_owner",
+                    "dataType": "String",
+                    "required": false,
+                    "source": "lob",
+                    "lobProperty": "OwnerId",
+                    "confidence": 90
+                  },
+                  {
+                    "keywordId": "234",
+                    "name": "currency_type",
+                    "dataType": "Currency",
+                    "required": false,
+                    "source": "document",
+                    "lobProperty": null,
+                    "confidence": 75
+                  }
+                ],
+                "queryId": "115",
+                "queryName": "Docs by sObjectId",
+                "queryFilterInputId": "223",
+                "matchConfidence": 85,
+                "importConfidence": 75,
+                "viewConfidence": 85
+              }
+            ]
+          }
+        }
+      }
+    },
+    "wizard": {
+      "version": 1,
+      "reviews": {
+        "tenant": "{\u0022confidence\u0022:95,\u0022data\u0022:{\u0022name\u0022:\u0022orgfarm-478ec77104-dev-ed \u00B7 Salesforce\u0022,\u0022identifier\u0022:{\u0022hostName\u0022:\u0022orgfarm-478ec77104-dev-ed.develop.lightning.force.com\u0022,\u0022pathParam\u0022:\u0022\u0022,\u0022queryParam\u0022:\u0022\u0022}}}",
+        "systems": "{\u0022confidence\u0022:100,\u0022data\u0022:{\u0022systems\u0022:[\u0022OnBase9714_Integrations_Agent\u0022],\u0022defaultSystem\u0022:\u0022OnBase9714_Integrations_Agent\u0022}}",
+        "objects": "{\u0022confidence\u0022:100,\u0022data\u0022:[\u0022account\u0022]}",
+        "import": "{\u0022confidence\u0022:75,\u0022data\u0022:[[[[\u0022205\u0022,[[\u0022228\u0022,\u0022document\u0022,\u0022\u0022],[\u0022229\u0022,\u0022document\u0022,\u0022\u0022],[\u0022227\u0022,\u0022document\u0022,\u0022\u0022],[\u0022226\u0022,\u0022document\u0022,\u0022\u0022],[\u0022223\u0022,\u0022lob\u0022,\u0022Id\u0022],[\u0022224\u0022,\u0022lob\u0022,\u0022OwnerId\u0022],[\u0022234\u0022,\u0022document\u0022,\u0022\u0022]]]]]]}",
+        "view": "{\u0022confidence\u0022:85,\u0022data\u0022:[[[[\u0022205\u0022,\u0022115\u0022]]]]}"
+      },
+      "tenantConfidence": 95
+    },
+    "updatedAt": "2026-11-27T12:09:01.8720604+00:00",
+    "applied": {
+      "OnBase9714_Integrations_Agent": {
+        "ok": true,
+        "error": null,
+        "backup": "C:\\Users\\ygupta\\OneDrive - Hyland\\MCP_Server_Agent\\bff\\config-backups\\profiles\\OnBase9714_Integrations_Agent-20261127-121032.json",
+        "at": "2026-11-27T12:10:31.7873407+00:00"
+      }
+    }
+  }
+]

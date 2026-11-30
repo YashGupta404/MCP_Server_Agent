@@ -36,6 +36,29 @@ sealed class MappingAgentOptions
     public string VersionId { get; set; } = "latest";
 }
 
+// The HIX PoC task agents (one per job), keyed by role, e.g. "TenantIdentifier".
+sealed class HixAgentsOptions
+{
+    public string ApiBaseUrl { get; set; } = "";
+    public Dictionary<string, HixAgentRef> Agents { get; set; } = new();
+}
+
+sealed class HixAgentRef
+{
+    public string AgentId { get; set; } = "";
+    public string VersionId { get; set; } = "latest";
+    // An attempt with no answer after this long is abandoned and retried once (0 = 30s).
+    public int AttemptTimeoutSeconds { get; set; }
+}
+
+// DEV ONLY (set in user-secrets, never appsettings): persist sessions across restarts and let a local test
+// script reuse the latest session by sending X-BFF-Dev: <Key> from loopback.
+sealed class DevToolsOptions
+{
+    public bool Enabled { get; set; }
+    public string Key { get; set; } = "";
+}
+
 sealed class McpOptions
 {
     // Base URL of the MCP server (without a trailing /mcp), e.g. http://localhost:5200 locally or the

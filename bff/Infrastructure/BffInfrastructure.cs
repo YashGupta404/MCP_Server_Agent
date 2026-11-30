@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.DataProtection;
 
 // PKCE helpers + in-memory stores used by the BFF: user session tokens and the Workday access-token
 // cache. Moved out of Program.cs; behavior is unchanged.
@@ -26,6 +27,26 @@ static class Pkce
 sealed class SessionStore
 {
     private readonly ConcurrentDictionary<string, UserSession> _sessions = new();
+    private IDataProtector? _protector;
+    private string? _path;
+    private readonly object _fileLock = new();
+
+    public string? LastSessionId { get; private set; }
+
+    // DEV ONLY: keep sessions across BFF restarts, encrypted with ASP.NET Data Protection (per Windows user).
+    public void EnablePersistence(IDataProtector protector, string path)
+    {
+        _protector = protector;
+        _path = path;
+        if (!File.Exists(path)) return;
+        try
+        {
+            var state = System.Text.Json.JsonSerializer.Deserialize<PersistedSessions>(protector.Unprotect(File.ReadAllText(path)));
+            foreach (var (id, s) in state?.Sessions ?? new()) _sessions[id] = s;
+            LastSessionId = state?.LastSessionId;
+        }
+        catch (Exception) { File.Delete(path); }
+    }
 
     public UserSession Save(string id, TokenResponse token)
     {
@@ -37,11 +58,35 @@ sealed class SessionStore
             ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(Math.Max(0, token.expires_in - 60)),
         };
         _sessions[id] = session;
+        LastSessionId = id;
+        Persist();
         return session;
     }
 
     public bool TryGet(string id, out UserSession? session) => _sessions.TryGetValue(id, out session);
-    public void Remove(string id) => _sessions.TryRemove(id, out _);
+    public void Remove(string id)
+    {
+        _sessions.TryRemove(id, out _);
+        if (LastSessionId == id) LastSessionId = null;
+        Persist();
+    }
+
+    private void Persist()
+    {
+        if (_protector is null || _path is null) return;
+        lock (_fileLock)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+            var state = new PersistedSessions { Sessions = new(_sessions), LastSessionId = LastSessionId };
+            File.WriteAllText(_path, _protector.Protect(System.Text.Json.JsonSerializer.Serialize(state)));
+        }
+    }
+
+    private sealed class PersistedSessions
+    {
+        public Dictionary<string, UserSession> Sessions { get; set; } = new();
+        public string? LastSessionId { get; set; }
+    }
 }
 
 sealed class UserSession

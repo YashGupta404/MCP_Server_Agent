@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { AgentAuthService } from '../../services/auth/agent-auth.service';
+import { ProfileGateService } from '../../services/profile-gate.service';
 import { SystemConfigService } from '../../services/system-config.service';
 
 @Component({
@@ -17,6 +18,7 @@ export class SignInView implements OnInit {
   constructor(
     private readonly auth: AgentAuthService,
     private readonly systems: SystemConfigService,
+    private readonly gate: ProfileGateService,
     private readonly router: Router,
     private readonly translate: TranslateService,
   ) {}
@@ -24,10 +26,15 @@ export class SignInView implements OnInit {
   async ngOnInit(): Promise<void> {
     // Panel reopened while already signed in -> skip straight to the content-system picker.
     if (!(await this.auth.getSession())) return;
-    // Dev loop: if a system was already chosen, re-apply it and go straight to the documents view.
-    if (await this.systems.restoreRemembered()) {
-      this.router.navigate(['/documents']);
-      return;
+    // Dev loop: re-apply the remembered system and go straight to the documents view, but only when the
+    // current page's integration profile still offers that system.
+    const remembered = await this.systems.rememberedSystem();
+    if (remembered) {
+      const gate = await this.gate.check().catch(() => null);
+      if (gate?.state === 'allowed' && gate.match.profile.systems.includes(remembered) && (await this.systems.restoreRemembered())) {
+        this.router.navigate(['/documents']);
+        return;
+      }
     }
     this.router.navigate(['/systems']);
   }

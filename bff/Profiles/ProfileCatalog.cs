@@ -26,8 +26,12 @@ static class TenantResolver
         "salesforce" => "Salesforce",
         "servicenow" => "ServiceNow",
         "workday" => "Workday",
-        _ => "Web application",
+        "" or "other" => "Web application",
+        _ => char.ToUpperInvariant(lob[0]) + lob[1..],
     };
+
+    public static string TenantName(string hostName, string lobLabel) =>
+        $"{hostName.Split('.')[0]} · {lobLabel}";
 
     public static string DefaultRecordIdProperty(string lob) => lob switch
     {
@@ -143,6 +147,8 @@ sealed record SystemCatalog(string System, EcmCatalog Doctypes, JsonArray Querie
 static class ProfileCatalog
 {
     private static readonly ConcurrentDictionary<string, SystemCatalog> Cache = new(StringComparer.OrdinalIgnoreCase);
+    // One read per system at a time: a wizard prefetch and the prepare call share the same slow OnBase read.
+    private static readonly ConcurrentDictionary<string, Lazy<Task<SystemCatalog>>> InFlight = new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan Ttl = TimeSpan.FromMinutes(10);
 
     public static void Invalidate(string system) => Cache.TryRemove(system, out _);
@@ -151,7 +157,27 @@ static class ProfileCatalog
         ILogger log, CancellationToken ct)
     {
         if (!refresh && Cache.TryGetValue(system, out var cached) && DateTimeOffset.UtcNow - cached.At < Ttl) return cached;
+        if (refresh) return await FetchAsync(httpFactory, mcp, system, log, ct);
 
+        var read = InFlight.GetOrAdd(system, s => new Lazy<Task<SystemCatalog>>(() => SharedFetchAsync(httpFactory, mcp, s, log)));
+        return await read.Value.WaitAsync(ct);
+    }
+
+    private static async Task<SystemCatalog> SharedFetchAsync(IHttpClientFactory httpFactory, McpOptions mcp, string system, ILogger log)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(240));
+            return await FetchAsync(httpFactory, mcp, system, log, cts.Token);
+        }
+        finally
+        {
+            InFlight.TryRemove(system, out _);
+        }
+    }
+
+    private static async Task<SystemCatalog> FetchAsync(IHttpClientFactory httpFactory, McpOptions mcp, string system, ILogger log, CancellationToken ct)
+    {
         var catalog = await McpSystemScope.RunAsync(httpFactory, mcp, system, log, async () =>
         {
             var doctypes = await EcmDoctypeCatalog.FetchAsync(httpFactory, mcp, log, ct);

@@ -1,0 +1,36 @@
+.kf {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+.kf__reason {
+  margin: -4px 0 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.kf__field {
+  border-radius: var(--mat-sys-corner-small);
+  padding: 4px;
+  margin: -4px;
+
+  &--active {
+    background: var(--mat-sys-surface-container-high);
+  }
+}
+
+.kf__source {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+  padding-inline-start: 8px;
+  white-space: nowrap;
+}
+
+.kf__hint--low {
+  color: var(--mat-sys-tertiary);
+}

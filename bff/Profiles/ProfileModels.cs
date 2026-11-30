@@ -53,6 +53,11 @@ sealed class DocTypeMapping
     public List<KeywordMapping> Keywords { get; set; } = new();
     public string? QueryId { get; set; }
     public string? QueryName { get; set; }
+    public string? QueryFilterInputId { get; set; }
+    // Agent confidences (A2 match, A3 import mapping, A4 view mapping) shown in the wizard review.
+    public int? MatchConfidence { get; set; }
+    public int? ImportConfidence { get; set; }
+    public int? ViewConfidence { get; set; }
 }
 
 sealed class KeywordMapping
@@ -63,6 +68,9 @@ sealed class KeywordMapping
     public bool Required { get; set; }
     // lob | document | manual
     public string Source { get; set; } = "document";
+    // LOB API field for "lob" keywords (Salesforce Name, ServiceNow priority); written as import inputSource 1.
+    public string? LobProperty { get; set; }
+    public int? Confidence { get; set; }
 }
 
 sealed class ApplyResult
@@ -73,8 +81,13 @@ sealed class ApplyResult
     public DateTimeOffset At { get; set; }
 }
 
-sealed record ProfileMatchRequest(string? Url);
+sealed record ProfileMatchRequest(string? PageUrl, string? PageTitle);
 sealed record ProfileCatalogRequest(string? System, bool? Refresh);
+sealed record ProfilePrepareRequest(
+    string? Lob,
+    BusinessObjectRef[]? BusinessObjects,
+    string[]? Systems,
+    Dictionary<string, SystemSolution>? Solutions);
 sealed record ProfileSuggestRequest(
     string? Lob,
     string? RecordIdProperty,

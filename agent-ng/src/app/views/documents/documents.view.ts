@@ -9,12 +9,16 @@ import { BffApiService } from '../../services/bff/bff-api.service';
 import { ChatService } from '../../services/chat.service';
 import { ContextDetectorService } from '../../services/context-detector.service';
 import { DocTypeField, DocumentService, IdpClassifyResult, QueryInfo, QueryInput, SelfWorker, WorkerMatch } from '../../services/document.service';
+import { ProfileGateService } from '../../services/profile-gate.service';
+import { RecordContextService, RecordDetection } from '../../services/record-context.service';
 import { Settings } from '../../services/settings';
 import { SystemConfigService } from '../../services/system-config.service';
 import { ThemeService } from '../../services/theme.service';
+import { UploadQueueService, UploadTarget } from '../../services/upload-queue.service';
 import { RecordContext } from '../../types/record-context.model';
 import { UcebDocument } from '../../types/uceb-document.model';
 import { renderMarkdown } from '../../utils/markdown';
+import { lobLabel } from '../admin/lob-label';
 
 const ext: any = (globalThis as any).chrome ?? (globalThis as any).browser;
 
@@ -28,7 +32,12 @@ export class DocumentsView implements OnInit, OnDestroy {
   profileName = '';
   profileEmail = '';
   profileInitials = '--';
-  tab: 'documents' | 'chat' = 'documents';
+  tab: 'documents' | 'upload' | 'chat' = 'documents';
+  // The old upload card; the Upload tab (AI document type + keywords + review) replaces it.
+  readonly legacyUpload = false;
+  // Display name of the page's app (e.g. Salesforce), from its integration profile.
+  lobName = '';
+  private target: UploadTarget | null = null;
   loading = true;
   error = '';
   context: RecordContext | null = null;
@@ -44,7 +53,9 @@ export class DocumentsView implements OnInit, OnDestroy {
   workerMatches: WorkerMatch[] = [];
   resolving = false;
   private loadSeq = 0;
-  private navTabUrl = '';
+  // The record found by E1 for the open page (or chosen by the user) and whether E1 is running.
+  detection: RecordDetection | null = null;
+  detecting = false;
   search = '';
   page = 1;
   pageSize = 7;
@@ -109,10 +120,37 @@ export class DocumentsView implements OnInit, OnDestroy {
     private readonly snackBar: MatSnackBar,
     private readonly translate: TranslateService,
     private readonly cdr: ChangeDetectorRef,
+    private readonly gate: ProfileGateService,
+    private readonly recordCtx: RecordContextService,
+    private readonly uploadQueue: UploadQueueService,
   ) {}
+
+  // The record uploads go to: the open record (E1 or the user's choice) in the active system.
+  get uploadTarget(): UploadTarget | null {
+    const d = this.detection;
+    if (d?.status !== 'found' || !d.object || !d.recordId || !this.activeSystem) return (this.target = null);
+    const t = this.target;
+    if (t && t.pageUrl === d.url && t.system === this.activeSystem && t.object.value === d.object.value && t.recordId === d.recordId && t.lobLabel === this.lobName)
+      return t;
+    return (this.target = { pageUrl: d.url, system: this.activeSystem, object: d.object, recordId: d.recordId, lobLabel: this.lobName });
+  }
+
+  get uploadCount(): number {
+    return this.uploadQueue.forTarget(this.uploadTarget).filter((i) => i.status !== 'uploaded').length;
+  }
+
+  onQueueUploaded(count: number): void {
+    void this.refreshAfterUpload(this.documents.length + count);
+  }
+
+  private async loadLobName(): Promise<void> {
+    const gate = await this.gate.check().catch(() => null);
+    if (gate?.state === 'allowed') this.lobName = lobLabel(this.translate, gate.match.profile.lob);
+  }
 
   async ngOnInit(): Promise<void> {
     void this.loadProfile();
+    void this.loadLobName();
     // React to navigation / tab switches so the record + doclist stay contextual.
     this.unsub = this.ctxSvc.onChange(() => this.zone.run(() => this.scheduleContextCheck()));
     // Resolve the record once up front so the document list and the upload doc-type list load in
@@ -164,36 +202,63 @@ export class DocumentsView implements OnInit, OnDestroy {
   }
 
   private async checkContextChanged(): Promise<void> {
-    const ctx = await this.ctxSvc.getActiveContext();
-    // Did the active tab navigate to a different page (e.g. another worker, or back/forward)?
-    const url = this.ctxSvc.lastTabUrl;
-    const navigated = !!url && url !== this.navTabUrl;
-    this.navTabUrl = url;
-    // React to real records AND Workday worker-resolution / not-authorised pages; ignore transient nulls.
-    if (!ctx?.businessObjectId && !ctx?.needsResolve && !ctx?.notAuthorized) {
-      // On a fresh Workday navigation the context may not have resolved yet (lazy Employee ID) — show the
-      // "Detecting…" spinner so the previous record/403 doesn't linger; reload fires on the next publish.
-      if (navigated && /\.(workday|myworkday)\.com/i.test(url)) {
-        this.zone.run(() => {
-          this.loading = true;
-          this.notAuthorized = false;
-          this.workerMatches = [];
-          this.resolveStatus = this.translate.instant('documents.detecting');
-          this.cdr.detectChanges();
-        });
-      }
+    // No integration profile for this page (or it doesn't offer the active system): back to the gated picker.
+    const gate = await this.gate.check().catch(() => null);
+    if (gate?.state === 'blocked') {
+      await this.router.navigate(['/systems'], { queryParams: { resume: 1 } });
       return;
     }
-    const key = (c: RecordContext | null) =>
-      `${c?.businessObjectType || ''}:${c?.businessObjectId || c?.resolveQuery || c?.displayName || ''}:${c?.needsResolve ? 'r' : ''}${c?.notAuthorized ? 'n' : ''}`;
-    const changed = key(ctx) !== key(this.context);
+    if (gate?.state === 'allowed' && this.activeSystem && !gate.match.profile.systems.includes(this.activeSystem)) {
+      await this.router.navigate(['/systems']);
+      return;
+    }
+    // E1 runs once per page URL (cached), so tab events on the same page cost nothing.
+    const previousUrl = this.detection?.url;
+    const detection = await this.recordCtx.detect();
+    const ctx = this.toContext(detection);
+    const key = (c: RecordContext | null) => `${c?.businessObjectType || ''}:${c?.businessObjectId || ''}`;
+    const changed = detection?.url !== previousUrl || key(ctx) !== key(this.context);
     const emptyRetry =
-      !this.loading && !this.error && this.documents.length === 0 && !this.notAuthorized && !this.workerMatches.length;
-    // Always reload on a real navigation (even back to the SAME worker) so documents auto-refresh
-    // without needing a manual refresh click.
-    if (changed || emptyRetry || navigated) {
+      !!ctx && !this.loading && !this.error && this.documents.length === 0 && !this.notAuthorized && !this.workerMatches.length;
+    if (changed || emptyRetry) {
       await this.reload();
     }
+  }
+
+  // The record bar's "Use this record": the user's choice replaces the AI result for this page.
+  async onRecordChosen(choice: { object: { label: string; value: string; custom: boolean }; recordId: string }): Promise<void> {
+    const url = this.detection?.url;
+    if (!url) return;
+    this.detection = this.recordCtx.setManual(url, choice.object, choice.recordId, this.detection?.profileObjects ?? []);
+    await this.reload();
+  }
+
+  async redetectRecord(): Promise<void> {
+    this.detecting = true;
+    this.cdr.detectChanges();
+    try {
+      await this.recordCtx.detect(true);
+    } finally {
+      this.detecting = false;
+    }
+    await this.reload();
+  }
+
+  private toContext(d: RecordDetection | null): RecordContext | null {
+    if (d?.status !== 'found' || !d.object || !d.recordId) return null;
+    let host = '';
+    try {
+      host = new URL(d.url).hostname;
+    } catch {
+      host = '';
+    }
+    return {
+      businessObjectType: d.object.value,
+      businessObjectId: d.recordId,
+      displayName: `${d.object.label || d.object.value} ${d.recordId}`,
+      source: host,
+      url: d.url,
+    };
   }
 
   async reload(): Promise<void> {
@@ -274,15 +339,14 @@ export class DocumentsView implements OnInit, OnDestroy {
         return;
       }
 
-      // Never wipe an already-loaded list when the page momentarily reports no record
-      // (Salesforce fires many navigation events; a transient null must not blank the table).
+      // No usable record on this page (E1 found none, or it isn't in the profile): don't keep the previous
+      // record's list; the record bar asks the user to pick one.
       if (!ctx?.businessObjectId || !ctx?.businessObjectType) {
         this.resolveStatus = '';
-        if (!this.context?.businessObjectId) {
-          this.documents = [];
-          this.columns = null;
-          this.recompute();
-        }
+        this.context = null;
+        this.documents = [];
+        this.columns = null;
+        this.recompute();
         return;
       }
       this.context = ctx;
@@ -329,15 +393,15 @@ export class DocumentsView implements OnInit, OnDestroy {
     return this.ctxSvc.lastDebug;
   }
 
-  // The content script / background may still be warming up (or the LOB page may be lazy-rendering the
-  // worker name) when the panel opens; retry for a few seconds while the loading spinner shows.
+  // The record of the open page: E1's answer (cached per URL) or the user's manual choice.
   private async resolveContext(): Promise<RecordContext | null> {
-    for (let i = 0; i < 8; i++) {
-      const ctx = await this.ctxSvc.getActiveContext();
-      if (ctx?.businessObjectId || ctx?.needsResolve || ctx?.notAuthorized) return ctx;
-      await new Promise((r) => setTimeout(r, 400));
+    this.detecting = !this.detection;
+    try {
+      this.detection = await this.recordCtx.detect();
+    } finally {
+      this.detecting = false;
     }
-    return this.ctxSvc.getActiveContext();
+    return this.toContext(this.detection);
   }
 
   isNameCol(col: string): boolean {

@@ -1,0 +1,102 @@
+<section class="adm">
+  <header class="adm__header">
+    <button matIconButton type="button" routerLink="/systems" [attr.aria-label]="'admin.back' | translate" [matTooltip]="'admin.back' | translate">
+      <mat-icon svgIcon="arrow_left"></mat-icon>
+    </button>
+    <div class="adm__titles">
+      <div class="adm__title">{{ 'admin.profiles.title' | translate }}</div>
+      <div class="adm__tag">{{ 'admin.tag' | translate }}</div>
+    </div>
+    <button matIconButton type="button" (click)="close()" [attr.aria-label]="'admin.close' | translate">
+      <mat-icon svgIcon="x_small"></mat-icon>
+    </button>
+  </header>
+
+  <div class="adm__body" [attr.aria-busy]="state === 'loading'">
+    <div class="pl__intro">
+      <p class="adm__subtitle pl__subtitle">{{ 'admin.profiles.subtitle' | translate }}</p>
+      <button matButton="filled" type="button" routerLink="/admin/new">
+        <mat-icon svgIcon="plus_small"></mat-icon>
+        {{ 'admin.profiles.new' | translate }}
+      </button>
+    </div>
+
+    <div class="pl__list" *ngIf="state === 'loading'">
+      <div class="adm__card pl__ghostCard" *ngFor="let g of ghosts" aria-hidden="true">
+        <div class="adm__ghostLine pl__ghostTitle"></div>
+        <div class="adm__ghostLine pl__ghostWide"></div>
+        <div class="adm__ghostLine pl__ghostMid"></div>
+      </div>
+    </div>
+
+    <div class="adm__alert adm__alert--error" *ngIf="state === 'error'" role="alert">
+      <mat-icon svgIcon="error" aria-hidden="true"></mat-icon>
+      <div class="adm__alertBody">{{ error }}</div>
+      <button matButton type="button" (click)="load()">{{ 'admin.profiles.retry' | translate }}</button>
+    </div>
+
+    <div class="adm__card pl__empty" *ngIf="state === 'empty'">
+      <mat-icon class="pl__emptyIcon" svgIcon="dataset_linked" aria-hidden="true"></mat-icon>
+      <h2 class="adm__heading">{{ 'admin.profiles.empty.title' | translate }}</h2>
+      <p class="adm__subtitle">{{ 'admin.profiles.empty.body' | translate }}</p>
+    </div>
+
+    <div class="pl__list" *ngIf="state === 'loaded'">
+      <article class="adm__card pl__card" *ngFor="let p of profiles">
+        <div class="pl__cardTop">
+          <h2 class="pl__name">{{ p.name }}</h2>
+          <sat-category-tag category="blue">{{ lobName(p.lob) }}</sat-category-tag>
+        </div>
+        <div class="pl__host">
+          <mat-icon svgIcon="globe" aria-hidden="true"></mat-icon>
+          <span>{{ identifier(p) }}</span>
+        </div>
+        <dl class="pl__facts">
+          <div>
+            <dt>{{ 'admin.profiles.systems' | translate }}</dt>
+            <dd>
+              <span *ngFor="let s of p.systems; let last = last">
+                {{ s }}<span class="pl__default" *ngIf="s === p.defaultSystem"> ({{ 'admin.profiles.defaultSystem' | translate }})</span><span *ngIf="!last">, </span>
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt>{{ 'admin.profiles.objects' | translate }}</dt>
+            <dd>{{ objects(p) }}</dd>
+          </div>
+          <div *ngIf="p.updatedAt">
+            <dt>{{ 'admin.profiles.updated' | translate }}</dt>
+            <dd>{{ p.updatedAt | date: 'medium' }}</dd>
+          </div>
+        </dl>
+        <div class="pl__cardBottom">
+          <sat-status-tag [status]="applyStatus(p).status">{{ applyStatus(p).key | translate }}</sat-status-tag>
+          <div class="pl__actions">
+            <button matButton type="button" (click)="askDelete(p)">
+              <mat-icon svgIcon="trash"></mat-icon>
+              {{ 'admin.profiles.delete' | translate }}
+            </button>
+            <button matButton="tonal" type="button" [routerLink]="['/admin', p.id]">
+              <mat-icon svgIcon="pencil"></mat-icon>
+              {{ 'admin.profiles.edit' | translate }}
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<ng-template #deleteDialog>
+  <h2 mat-dialog-title>{{ 'admin.profiles.deleteDialog.title' | translate }}</h2>
+  <mat-dialog-content>
+    <p class="pl__dialogBody">{{ 'admin.profiles.deleteDialog.body' | translate: { name: deleteTarget?.name } }}</p>
+    <p class="pl__dialogError" *ngIf="deleteError" role="alert">{{ deleteError }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" (click)="cancelDelete()" [disabled]="deleting">{{ 'admin.profiles.deleteDialog.cancel' | translate }}</button>
+    <button matButton="filled" type="button" (click)="confirmDelete()" [disabled]="deleting">
+      {{ (deleting ? 'admin.profiles.deleteDialog.deleting' : 'admin.profiles.deleteDialog.confirm') | translate }}
+    </button>
+  </mat-dialog-actions>
+</ng-template>

@@ -8,6 +8,9 @@
       </div>
     </div>
     <div class="docs__headerRight">
+      <button matIconButton type="button" routerLink="/admin" [attr.aria-label]="'admin.open' | translate" [matTooltip]="'admin.open' | translate">
+        <mat-icon svgIcon="gear"></mat-icon>
+      </button>
       <button
         matIconButton
         type="button"
@@ -62,18 +65,22 @@
           </button>
         </div>
       </div>
-      <div class="docs__systemRecord" *ngIf="context?.businessObjectId && !systemCollapsed">
-        <mat-icon class="docs__docIcon" svgIcon="document" aria-hidden="true"></mat-icon>
-        <span class="docs__recordType">{{ context?.businessObjectType }}</span>
-        <span class="docs__recordSep">&middot;</span>
-        <span class="docs__recordId">ID {{ context?.businessObjectId }}</span>
-      </div>
+      <agent-record-bar
+        *ngIf="!systemCollapsed"
+        [detection]="detection"
+        [busy]="detecting"
+        (chosen)="onRecordChosen($event)"
+        (redetect)="redetectRecord()"
+      ></agent-record-bar>
     </div>
 
     <!-- main card -->
     <div class="docs__card docs__mainCard" [class.docs__mainCard--fill]="tab === 'chat'">
       <div class="docs__tabs">
         <button type="button" [class.docs__tab--active]="tab === 'documents'" (click)="tab = 'documents'">Documents</button>
+        <button type="button" [class.docs__tab--active]="tab === 'upload'" (click)="tab = 'upload'">
+          {{ 'queue.tab' | translate }}<span class="docs__tabCount" *ngIf="uploadCount">{{ uploadCount }}</span>
+        </button>
         <button type="button" [class.docs__tab--active]="tab === 'chat'" (click)="tab = 'chat'">Talk with agent</button>
       </div>
 
@@ -208,6 +215,11 @@
         </div>
       </div>
 
+      <!-- Upload tab -->
+      <div class="docs__content" *ngIf="tab === 'upload'">
+        <agent-upload-queue [target]="uploadTarget" (uploaded)="onQueueUploaded($event)"></agent-upload-queue>
+      </div>
+
       <!-- Talk with agent tab -->
       <div class="docs__content docs__chat" *ngIf="tab === 'chat'">
         <div class="docs__chatLog" #chatLog>
@@ -298,8 +310,8 @@
       </div>
     </div>
 
-    <!-- upload card -->
-    <div class="docs__card docs__uploadCard" *ngIf="tab === 'documents' && context?.businessObjectId">
+    <!-- upload card (replaced by the Upload tab; kept for reference) -->
+    <div class="docs__card docs__uploadCard" *ngIf="legacyUpload && tab === 'documents' && context?.businessObjectId">
       <div class="docs__uploadTitle">{{ 'upload.title' | translate: { type: context?.businessObjectType } }}</div>
       <div class="docs__uploadSub">{{ 'upload.subtitle' | translate }}</div>
 

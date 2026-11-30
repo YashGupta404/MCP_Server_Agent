@@ -1,0 +1,60 @@
+<section class="rb" aria-live="polite">
+  <div class="rb__row rb__row--busy" *ngIf="busy">
+    <mat-icon class="rb__icon rb__thinking" svgIcon="ai" aria-hidden="true"></mat-icon>
+    <span class="rb__text">{{ 'record.detecting' | translate }}</span>
+  </div>
+
+  <ng-container *ngIf="detection as d">
+    <div class="rb__row" *ngIf="d.status === 'found' && !editing && !busy">
+      <mat-icon class="rb__icon" svgIcon="document" aria-hidden="true"></mat-icon>
+      <span class="rb__type">{{ d.object?.label || d.objectType }}</span>
+      <span class="rb__sep" aria-hidden="true">&middot;</span>
+      <span class="rb__id" [title]="d.recordId">{{ d.recordId }}</span>
+      <sat-status-tag *ngIf="d.source === 'ai'" [status]="isLow(d) ? 'warning' : 'success'" [hideIcon]="true">
+        {{ 'record.ai' | translate: { value: d.confidence } }}
+      </sat-status-tag>
+      <sat-status-tag *ngIf="d.source === 'manual'" status="info" [hideIcon]="true">{{ 'record.manual' | translate }}</sat-status-tag>
+      <button
+        matIconButton
+        type="button"
+        class="rb__edit"
+        (click)="startEdit()"
+        [attr.aria-label]="'record.edit' | translate"
+        [matTooltip]="'record.edit' | translate"
+      >
+        <mat-icon svgIcon="pencil"></mat-icon>
+      </button>
+    </div>
+
+    <div class="rb__notice" *ngIf="!busy && notice(d) as message" [class.rb__notice--warn]="d.status !== 'found' || isLow(d)" role="status">
+      <mat-icon svgIcon="info" aria-hidden="true"></mat-icon>
+      <span>{{ message }}</span>
+    </div>
+
+    <form class="rb__form" *ngIf="editing && !busy" #recordForm="ngForm" (ngSubmit)="submit(recordForm)" novalidate>
+      <p class="rb__empty" *ngIf="!d.profileObjects.length">{{ 'record.noObjects' | translate }}</p>
+      <ng-container *ngIf="d.profileObjects.length">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ 'record.object' | translate }}</mat-label>
+          <mat-select name="object" [(ngModel)]="formObject" required panelClass="satori">
+            <mat-option *ngFor="let o of d.profileObjects" [value]="o.value">{{ o.label || o.value }}</mat-option>
+          </mat-select>
+          <mat-error>{{ 'record.objectRequired' | translate }}</mat-error>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>{{ 'record.id' | translate }}</mat-label>
+          <input matInput name="recordId" [(ngModel)]="formId" required spellcheck="false" autocomplete="off" />
+          <mat-hint>{{ 'record.idHint' | translate }}</mat-hint>
+          <mat-error>{{ 'record.idRequired' | translate }}</mat-error>
+        </mat-form-field>
+      </ng-container>
+      <div class="rb__actions">
+        <button matButton type="button" (click)="redetect.emit()">
+          <mat-icon svgIcon="ai"></mat-icon>{{ 'record.detectAgain' | translate }}
+        </button>
+        <button matButton type="button" *ngIf="d.status === 'found'" (click)="cancel()">{{ 'record.cancel' | translate }}</button>
+        <button matButton="filled" type="submit" [disabled]="!d.profileObjects.length">{{ 'record.use' | translate }}</button>
+      </div>
+    </form>
+  </ng-container>
+</section>

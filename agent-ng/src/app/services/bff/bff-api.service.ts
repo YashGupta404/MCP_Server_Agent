@@ -2,6 +2,13 @@ import { Injectable, NgZone } from '@angular/core';
 import { AgentAuthService } from '../auth/agent-auth.service';
 import { Settings } from '../settings';
 
+// Error from the BFF with the HTTP status and the parsed error payload (e.g. validation errors).
+export class BffError extends Error {
+  constructor(message: string, readonly status: number, readonly data: any) {
+    super(message);
+  }
+}
+
 // Thin HTTP client to the BFF. Attaches the opaque BFF session id (X-BFF-Session) to every call and
 // maps error payloads to thrown Errors. Replaces the per-call fetch boilerplate from the old agent.js.
 @Injectable({ providedIn: 'root' })
@@ -22,6 +29,52 @@ export class BffApiService {
 
   post<T>(path: string, body?: unknown): Promise<T> {
     return this.inZone(this.request<T>('POST', path, body));
+  }
+
+  delete<T>(path: string): Promise<T> {
+    return this.inZone(this.request<T>('DELETE', path));
+  }
+
+  // POST that answers with NDJSON: every line is parsed and handed to onLine (inside the Angular zone).
+  stream(path: string, body: unknown, onLine: (line: any) => void, signal?: AbortSignal): Promise<void> {
+    return this.inZone(this.readStream(path, body, onLine, signal));
+  }
+
+  private async readStream(path: string, body: unknown, onLine: (line: any) => void, signal?: AbortSignal): Promise<void> {
+    const session = await this.auth.getSession();
+    if (!session) throw new Error('Not signed in.');
+    const resp = await fetch(`${this.base}${path}`, {
+      method: 'POST',
+      headers: { 'X-BFF-Session': session, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal,
+    });
+    if (!resp.ok || !resp.body) {
+      const data: any = await resp.json().catch(() => ({}));
+      if (resp.status === 401) {
+        await this.auth.clearSession();
+        throw new BffError('Your session expired — please sign in again.', 401, data);
+      }
+      throw new BffError(data?.detail || data?.error || `HTTP ${resp.status}`, resp.status, data);
+    }
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    const emit = (raw: string) => {
+      const line = raw.trim();
+      if (line) this.zone.run(() => onLine(JSON.parse(line)));
+    };
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let newline: number;
+      while ((newline = buffer.indexOf('\n')) >= 0) {
+        emit(buffer.slice(0, newline));
+        buffer = buffer.slice(newline + 1);
+      }
+    }
+    emit(buffer + decoder.decode());
   }
 
   // Raw fetch (keeps the Response) for binary/alternate content types such as a document download,
@@ -75,9 +128,9 @@ export class BffApiService {
       // surfacing a confusing error on every panel call.
       if (resp.status === 401) {
         await this.auth.clearSession();
-        throw new Error('Your session expired — please sign in again.');
+        throw new BffError('Your session expired — please sign in again.', 401, data);
       }
-      throw new Error(data?.detail || data?.error || `HTTP ${resp.status}`);
+      throw new BffError(data?.detail || data?.error || `HTTP ${resp.status}`, resp.status, data);
     }
     return data as T;
   }

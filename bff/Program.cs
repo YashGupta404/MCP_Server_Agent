@@ -44,6 +44,9 @@ builder.Services.Configure<KeContextOptions>(builder.Configuration.GetSection("K
 builder.Services.Configure<DataCurationOptions>(builder.Configuration.GetSection("DataCuration"));
 builder.Services.Configure<IdpOptions>(builder.Configuration.GetSection("Idp"));
 builder.Services.Configure<ViewerOptions>(builder.Configuration.GetSection("Viewer"));
+builder.Services.Configure<HixAgentsOptions>(builder.Configuration.GetSection("HixAgents"));
+builder.Services.Configure<DevToolsOptions>(builder.Configuration.GetSection("DevTools"));
+builder.Services.AddDataProtection();
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<SessionStore>();
 
@@ -57,6 +60,26 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
 var app = builder.Build();
 app.UseCors();
 
+var devTools = app.Services.GetRequiredService<IOptions<DevToolsOptions>>().Value;
+if (devTools.Enabled && !string.IsNullOrWhiteSpace(devTools.Key))
+{
+    app.Services.GetRequiredService<SessionStore>().EnablePersistence(
+        app.Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>().CreateProtector("UcebBff.DevSessions"),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UcebBff", "dev-sessions.bin"));
+    var devKey = Encoding.UTF8.GetBytes(devTools.Key);
+    // Local test scripts send X-BFF-Dev instead of a session id and get the most recent signed-in session.
+    app.Use(async (ctx, next) =>
+    {
+        var header = ctx.Request.Headers["X-BFF-Dev"].ToString();
+        if (header.Length > 0 && ctx.Connection.RemoteIpAddress is { } ip && System.Net.IPAddress.IsLoopback(ip)
+            && CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(header), devKey)
+            && app.Services.GetRequiredService<SessionStore>().LastSessionId is { } last)
+            ctx.Request.Headers["X-BFF-Session"] = last;
+        await next();
+    });
+    app.Logger.LogWarning("DevTools enabled: sessions persist across restarts and X-BFF-Dev is accepted from loopback.");
+}
+
 var auth = app.Services.GetRequiredService<IOptions<AuthOptions>>().Value;
 var agent = app.Services.GetRequiredService<IOptions<AgentOptions>>().Value;
 var contextAgent = app.Services.GetRequiredService<IOptions<ContextAgentOptions>>().Value;
@@ -67,6 +90,7 @@ var idp = app.Services.GetRequiredService<IOptions<IdpOptions>>().Value;
 var viewer = app.Services.GetRequiredService<IOptions<ViewerOptions>>().Value;
 var ke = app.Services.GetRequiredService<IOptions<KeContextOptions>>().Value;
 var dataCuration = app.Services.GetRequiredService<IOptions<DataCurationOptions>>().Value;
+var hixAgents = app.Services.GetRequiredService<IOptions<HixAgentsOptions>>().Value;
 // Staged file bytes IDP's cloud service fetches via GET /api/idp/file/{id} (the classification sourceUrl).
 var idpFiles = new ConcurrentDictionary<string, (byte[] Bytes, string Mime, string Name)>();
 var sessions = app.Services.GetRequiredService<SessionStore>();
@@ -1851,6 +1875,9 @@ app.MapPost("/api/capture", async (HttpContext ctx, CaptureRequest req) =>
 // ---------- IDP auto-classification + metadata extraction (see Idp/IdpEndpoints.cs) ----------
 // Routes: GET /api/idp/file/{id}, GET /api/idp/status, POST /api/idp/classify, POST /api/idp/extract.
 app.MapIdpEndpoints(idp, idpFiles, sessions, httpFactory, mcp, log);
+app.MapHixEndpoints(sessions, EnsureFreshSessionAsync, httpFactory, hixAgents, mcp, dataCuration, new ProfileStore(app.Environment.ContentRootPath), log);
+if (devTools.Enabled && !string.IsNullOrWhiteSpace(devTools.Key))
+    app.MapAgentBuilderDevEndpoints(sessions, EnsureFreshSessionAsync, httpFactory, hixAgents, devTools);
 
 // ---------- Open a document in the Hyland viewer (deterministic; returns the viewer URL) ----------
 app.MapPost("/api/viewer", async (HttpContext ctx, ViewerRequest req) =>

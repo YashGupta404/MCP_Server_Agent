@@ -16,13 +16,18 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterModule, Routes } from '@angular/router';
 import { TranslateModule } from '@ngx-translate/core';
-import { SatCategoryTag } from '@hylandsoftware/satori-ui/tag';
+import { SatCategoryTag, SatStatusTag } from '@hylandsoftware/satori-ui/tag';
+import { SatViewerHighlightBlockLayerModule, SatViewerModule, SatViewerToolbarModule } from '@hylandsoftware/satori-viewer';
 import { DocumentsView } from './documents.view';
+import { KeywordFormComponent } from './keyword-form.component';
+import { RecordBarComponent } from './record-bar.component';
+import { UploadQueueComponent } from './upload-queue.component';
+import { UploadReviewComponent } from './upload-review.component';
 
 const ROUTES: Routes = [{ path: '', component: DocumentsView }];
 
 @NgModule({
-  declarations: [DocumentsView],
+  declarations: [DocumentsView, RecordBarComponent, KeywordFormComponent, UploadQueueComponent, UploadReviewComponent],
   imports: [
     CommonModule,
     FormsModule,
@@ -41,6 +46,10 @@ const ROUTES: Routes = [{ path: '', component: DocumentsView }];
     MatTooltipModule,
     TranslateModule,
     SatCategoryTag,
+    SatStatusTag,
+    SatViewerModule,
+    SatViewerHighlightBlockLayerModule,
+    SatViewerToolbarModule,
     RouterModule.forChild(ROUTES),
   ],
 })

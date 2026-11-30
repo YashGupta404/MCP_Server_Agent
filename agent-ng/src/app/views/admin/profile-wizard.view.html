@@ -1,0 +1,331 @@
+<section class="adm wz">
+  <header class="adm__header">
+    <button matIconButton type="button" (click)="leave()" [attr.aria-label]="'admin.back' | translate" [matTooltip]="'admin.back' | translate">
+      <mat-icon svgIcon="arrow_left"></mat-icon>
+    </button>
+    <div class="adm__titles">
+      <div class="adm__title">{{ (isNew ? 'admin.wizard.newTitle' : 'admin.wizard.editTitle') | translate }}</div>
+      <div class="adm__tag">
+        {{ 'admin.tag' | translate }}
+        <span class="wz__dirty" *ngIf="dirty">{{ 'admin.wizard.unsaved' | translate }}</span>
+      </div>
+    </div>
+    <button matIconButton type="button" (click)="close()" [attr.aria-label]="'admin.close' | translate">
+      <mat-icon svgIcon="x_small"></mat-icon>
+    </button>
+  </header>
+
+  <div class="adm__body" [attr.aria-busy]="state === 'loading'">
+    <p class="adm__subtitle">{{ 'admin.wizard.hint' | translate }}</p>
+
+    <nav class="wz__steps" [attr.aria-label]="'admin.wizard.steps.label' | translate">
+      <ol>
+        <li *ngFor="let s of steps; let i = index" class="wz__step" [class.wz__step--current]="i === step" [class.wz__step--done]="i < step">
+          <button type="button" (click)="goTo(i)" [disabled]="i > reached || state !== 'loaded' || saving" [attr.aria-current]="i === step ? 'step' : null">
+            <span class="wz__stepIcon">
+              <mat-icon svgIcon="check" *ngIf="i < step" aria-hidden="true"></mat-icon>
+              <ng-container *ngIf="i >= step">{{ i + 1 }}</ng-container>
+            </span>
+            <span class="wz__stepLabel">{{ s | translate }}</span>
+          </button>
+        </li>
+      </ol>
+    </nav>
+
+    <div *ngIf="state === 'loading'" aria-hidden="true">
+      <div class="adm__ghost wz__ghostCard"></div>
+      <div class="adm__ghost wz__ghostRow" *ngFor="let g of ghosts"></div>
+    </div>
+
+    <div class="adm__alert adm__alert--error" *ngIf="state === 'error'" role="alert">
+      <mat-icon svgIcon="error" aria-hidden="true"></mat-icon>
+      <div class="adm__alertBody">{{ loadError }}</div>
+    </div>
+
+    <div class="adm__alert adm__alert--error" *ngIf="errors.length" role="alert" tabindex="-1" #errorBox>
+      <mat-icon svgIcon="error" aria-hidden="true"></mat-icon>
+      <ul class="adm__alertBody">
+        <li *ngFor="let e of errors">{{ e }}</li>
+      </ul>
+    </div>
+
+    <ng-container *ngIf="state === 'loaded'">
+      <!-- Step 1: content systems (+ AI tenant identification) -->
+      <div class="wz__stage" *ngIf="step === 0">
+        <p class="adm__eyebrow">{{ 'admin.wizard.systems.eyebrow' | translate }}</p>
+        <h2 class="adm__heading">{{ 'admin.wizard.systems.title' | translate }}</h2>
+        <p class="adm__subtitle">{{ 'admin.wizard.systems.subtitle' | translate }}</p>
+
+        <section class="adm__card wz__section" id="system-list" [attr.aria-label]="'admin.wizard.systems.title' | translate">
+          <p class="wz__empty" *ngIf="!systems.length">{{ 'admin.wizard.systems.empty' | translate }}</p>
+          <div class="wz__system" *ngFor="let s of systems" [class.wz__system--selected]="isSystemSelected(s.friendlyName)">
+            <mat-checkbox [checked]="isSystemSelected(s.friendlyName)" (change)="toggleSystem(s.friendlyName, $event.checked)">
+              <span class="wz__systemName">{{ s.friendlyName }}</span>
+              <span class="wz__systemType" *ngIf="s.systemType">{{ s.systemType }}</span>
+            </mat-checkbox>
+            <button
+              *ngIf="isSystemSelected(s.friendlyName)"
+              matButton
+              type="button"
+              class="wz__default"
+              [class.wz__default--active]="draft.defaultSystem === s.friendlyName"
+              [attr.aria-pressed]="draft.defaultSystem === s.friendlyName"
+              (click)="setDefault(s.friendlyName)"
+            >
+              <mat-icon svgIcon="check" *ngIf="draft.defaultSystem === s.friendlyName" aria-hidden="true"></mat-icon>
+              {{ (draft.defaultSystem === s.friendlyName ? 'admin.wizard.systems.default' : 'admin.wizard.systems.setDefault') | translate }}
+            </button>
+          </div>
+          <p class="wz__note">
+            <mat-icon svgIcon="info" aria-hidden="true"></mat-icon>
+            <span>{{ 'admin.wizard.systems.note' | translate }}</span>
+          </p>
+        </section>
+
+        <section class="adm__card wz__tenant" aria-live="polite">
+          <div class="wz__tenantHead">
+            <mat-icon class="wz__ai" svgIcon="ai" [class.wz__thinking]="tenantState === 'loading'" aria-hidden="true"></mat-icon>
+            <div class="wz__tenantText">
+              <ng-container [ngSwitch]="tenantState">
+                <ng-container *ngSwitchCase="'loading'">
+                  <strong>{{ 'admin.wizard.tenant.identifying' | translate }}</strong>
+                  <div class="adm__ghostLine wz__ghostHost" aria-hidden="true"></div>
+                </ng-container>
+                <ng-container *ngSwitchCase="'loaded'">
+                  <strong>{{ 'admin.wizard.tenant.identified' | translate: { lob: lobName } }}</strong>
+                  <span class="wz__host">{{ identifierText }}</span>
+                </ng-container>
+                <ng-container *ngSwitchCase="'error'">
+                  <strong>{{ 'admin.wizard.tenant.title' | translate }}</strong>
+                  <span class="wz__tenantError" role="alert">{{ tenantError }}</span>
+                </ng-container>
+                <ng-container *ngSwitchDefault>
+                  <strong>{{ 'admin.wizard.tenant.title' | translate }}</strong>
+                  <span class="wz__host">{{ 'admin.wizard.tenant.noPage' | translate }}</span>
+                </ng-container>
+              </ng-container>
+            </div>
+            <sat-status-tag
+              *ngIf="tenantState === 'loaded' && tenantConfidence !== null"
+              [status]="tenantConfidence >= 85 ? 'success' : 'warning'"
+            >
+              {{ 'admin.wizard.tenant.confidence' | translate: { value: tenantConfidence } }}
+            </sat-status-tag>
+          </div>
+          <p class="wz__tenantWarn" *ngIf="tenantState === 'loaded' && tenantConfidence !== null && tenantConfidence < 50">
+            {{ 'admin.wizard.tenant.low' | translate }}
+          </p>
+          <div class="wz__tenantActions">
+            <button matButton type="button" (click)="identify(true)" [disabled]="tenantState === 'loading'">
+              <mat-icon svgIcon="ai" [class.wz__thinking]="tenantState === 'loading'"></mat-icon>
+              {{ 'admin.wizard.tenant.again' | translate }}
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Step 2: business objects -->
+      <div class="wz__stage" *ngIf="step === 1">
+        <p class="adm__eyebrow">{{ 'admin.wizard.objects.eyebrow' | translate }}</p>
+        <div class="wz__headRow">
+          <h2 class="adm__heading">{{ 'admin.wizard.objects.title' | translate }}</h2>
+          <sat-category-tag category="purple">{{ 'admin.wizard.objects.selected' | translate: { count: draft.businessObjects.length } }}</sat-category-tag>
+        </div>
+        <p class="adm__subtitle">{{ 'admin.wizard.objects.subtitle' | translate }}</p>
+
+        <div class="adm__alert adm__alert--info" *ngIf="!draft.lob">
+          <mat-icon svgIcon="info" aria-hidden="true"></mat-icon>
+          <div class="adm__alertBody">{{ 'admin.wizard.objects.noTenant' | translate }}</div>
+        </div>
+        <div class="adm__alert adm__alert--info" *ngIf="draft.lob && !catalog.length">
+          <mat-icon svgIcon="info" aria-hidden="true"></mat-icon>
+          <div class="adm__alertBody">{{ 'admin.wizard.objects.unknownLob' | translate: { lob: lobName } }}</div>
+        </div>
+
+        <section class="adm__card wz__section" id="business-objects" [attr.aria-label]="'admin.wizard.objects.title' | translate">
+          <div class="wz__tiles" *ngIf="popular.length">
+            <button
+              type="button"
+              class="wz__tile"
+              *ngFor="let t of popular"
+              [class.wz__tile--selected]="isObjectSelected(t.value)"
+              [attr.aria-pressed]="isObjectSelected(t.value)"
+              (click)="toggleObject(t)"
+            >
+              <span class="wz__tileTop">
+                <span class="wz__tileIcon"><mat-icon [svgIcon]="t.icon" aria-hidden="true"></mat-icon></span>
+                <span class="wz__tileCheck" aria-hidden="true">
+                  <mat-icon svgIcon="check" *ngIf="isObjectSelected(t.value)"></mat-icon>
+                </span>
+              </span>
+              <span class="wz__tileName">
+                {{ t.label }}
+                <sat-status-tag status="info" [hideIcon]="true" *ngIf="t.value === currentObject">{{ 'admin.wizard.objects.suggested' | translate }}</sat-status-tag>
+              </span>
+              <span class="wz__tileDesc">{{ t.description }}</span>
+            </button>
+          </div>
+
+          <div class="wz__moreRow">
+            <mat-form-field class="wz__more" subscriptSizing="dynamic" *ngIf="moreOptions.length">
+              <mat-label>{{ 'admin.wizard.objects.more' | translate }}</mat-label>
+              <mat-select [(value)]="moreValue" (selectionChange)="addFromMore($event.value)" panelClass="satori">
+                <mat-option *ngFor="let o of moreOptions" [value]="o.value">{{ o.label }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <button matButton="outlined" type="button" (click)="openCustom()">
+              <mat-icon svgIcon="plus_small"></mat-icon>
+              {{ 'admin.wizard.objects.add' | translate }}
+            </button>
+          </div>
+
+          <ul class="wz__chips" *ngIf="extraObjects.length">
+            <li class="wz__chip" *ngFor="let o of extraObjects">
+              <mat-icon svgIcon="database" aria-hidden="true"></mat-icon>
+              <span class="wz__chipText">
+                <strong>{{ o.label }}</strong>
+                <code>{{ o.value }}</code>
+              </span>
+              <sat-category-tag category="gray" *ngIf="o.custom">{{ 'admin.wizard.objects.custom' | translate }}</sat-category-tag>
+              <button matIconButton type="button" (click)="removeObject(o.value)" [attr.aria-label]="'admin.wizard.objects.remove' | translate: { name: o.label }">
+                <mat-icon svgIcon="x_small"></mat-icon>
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <div class="adm__alert adm__alert--info wz__aiNote">
+          <mat-icon svgIcon="ai" aria-hidden="true"></mat-icon>
+          <div class="adm__alertBody">{{ 'admin.wizard.objects.ai' | translate }}</div>
+        </div>
+      </div>
+
+      <!-- Step 3: AI prepares the configuration live, then review & save -->
+      <div class="wz__stage" *ngIf="step === 2">
+        <section class="adm__card wz__prep" *ngIf="prepareState === 'running' || prepareState === 'finishing' || prepareState === 'idle'" aria-live="polite">
+          <div class="wz__prepHead">
+            <div class="wz__orb" [class.wz__orb--done]="prepareState === 'finishing'" aria-hidden="true">
+              <mat-icon [svgIcon]="prepareState === 'finishing' ? 'check' : 'ai'"></mat-icon>
+            </div>
+            <div class="wz__prepText">
+              <h2 class="adm__heading">
+                {{ (prepareState === 'finishing' ? 'admin.prepare.doneTitle' : 'admin.prepare.title') | translate }}
+              </h2>
+              <p>{{ 'admin.prepare.subtitle' | translate: { objects: preparingFor } }}</p>
+            </div>
+            <span class="wz__elapsed" [attr.aria-label]="'admin.prepare.elapsed' | translate: { seconds: elapsed }">{{ elapsed }}s</span>
+          </div>
+          <mat-progress-bar [mode]="prepareState === 'finishing' ? 'determinate' : progressMode" [value]="prepareState === 'finishing' ? 100 : progress"></mat-progress-bar>
+          <ol class="wz__feed" #feedList>
+            <li *ngFor="let f of feed; trackBy: trackFeed" class="wz__feedItem wz__feedItem--{{ f.status }}">
+              <span class="wz__feedIcon" aria-hidden="true">
+                <span class="wz__dots" *ngIf="f.status === 'start'"><i></i><i></i><i></i></span>
+                <mat-icon svgIcon="check" *ngIf="f.status === 'done'"></mat-icon>
+                <mat-icon svgIcon="info" *ngIf="f.status === 'warn'"></mat-icon>
+                <mat-icon svgIcon="error" *ngIf="f.status === 'error'"></mat-icon>
+              </span>
+              <span class="wz__feedText">{{ f.text }}</span>
+              <span class="wz__feedConf" *ngIf="f.confidence != null">{{ f.confidence }}%</span>
+            </li>
+            <li class="wz__feedItem wz__feedItem--start" *ngIf="!feed.length">
+              <span class="wz__feedIcon" aria-hidden="true"><span class="wz__dots"><i></i><i></i><i></i></span></span>
+              <span class="wz__feedText">{{ 'admin.prepare.connecting' | translate }}</span>
+            </li>
+          </ol>
+        </section>
+
+        <div class="adm__alert adm__alert--error" *ngIf="prepareState === 'error'" role="alert">
+          <mat-icon svgIcon="error" aria-hidden="true"></mat-icon>
+          <div class="adm__alertBody">
+            <strong>{{ 'admin.prepare.failedTitle' | translate }}</strong>
+            <div>{{ prepareError }}</div>
+          </div>
+          <button matButton type="button" (click)="prepare()">{{ 'admin.prepare.retry' | translate }}</button>
+        </div>
+
+        <agent-profile-review
+          *ngIf="prepareState === 'done'"
+          [draft]="draft"
+          [catalogs]="catalogs"
+          [tenantBusy]="tenantState === 'loading'"
+          (changed)="onReviewChanged()"
+          (identify)="identify(true)"
+          (editStep)="goTo($event)"
+        ></agent-profile-review>
+      </div>
+    </ng-container>
+  </div>
+
+  <footer class="adm__footer" *ngIf="state === 'loaded'">
+    <span class="adm__footerState">
+      <ng-container *ngIf="step < 2">{{ 'admin.wizard.stepOf' | translate: { current: step + 1, total: steps.length } }}</ng-container>
+      <ng-container *ngIf="step === 2 && prepareState === 'done'">{{ 'admin.wizard.saveNote' | translate }}</ng-container>
+    </span>
+    <div class="adm__footerActions">
+      <button matButton type="button" (click)="back()" [disabled]="saving">{{ (step === 0 ? 'admin.wizard.cancel' : 'admin.wizard.back') | translate }}</button>
+      <button matButton="filled" type="button" *ngIf="step === 0" (click)="next()">{{ 'admin.wizard.next' | translate }}</button>
+      <button matButton="filled" type="button" *ngIf="step === 1" (click)="next()">
+        <mat-icon svgIcon="ai"></mat-icon>{{ 'admin.wizard.prepare' | translate }}
+      </button>
+      <button matButton="filled" type="button" *ngIf="step === 2" (click)="save()" [disabled]="prepareState !== 'done' || saving">
+        {{ (saving ? 'admin.wizard.saving' : 'admin.wizard.save') | translate }}
+      </button>
+    </div>
+  </footer>
+
+  <div class="wz__overlay" *ngIf="saving" role="status" aria-live="assertive">
+    <div class="adm__card wz__overlayCard">
+      <div class="wz__orb" aria-hidden="true"><mat-icon svgIcon="cloud"></mat-icon></div>
+      <h2 class="adm__heading">{{ 'admin.save.title' | translate }}</h2>
+      <p>{{ 'admin.save.body' | translate: { systems: draft.systems.join(', ') } }}</p>
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    </div>
+  </div>
+</section>
+
+<ng-template #discardDialog>
+  <h2 mat-dialog-title>{{ 'admin.wizard.discard.title' | translate }}</h2>
+  <mat-dialog-content>
+    <p class="wz__dialogText">{{ 'admin.wizard.discard.body' | translate }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close>{{ 'admin.wizard.discard.keep' | translate }}</button>
+    <button matButton="filled" type="button" (click)="discard()">{{ 'admin.wizard.discard.confirm' | translate }}</button>
+  </mat-dialog-actions>
+</ng-template>
+
+<ng-template #customDialog>
+  <form #customForm="ngForm" (ngSubmit)="submitCustom(customForm)" novalidate>
+    <h2 mat-dialog-title>{{ 'admin.wizard.custom.title' | translate }}</h2>
+    <mat-dialog-content class="wz__dialog">
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ 'admin.wizard.custom.label' | translate }}</mat-label>
+        <input matInput name="label" [(ngModel)]="customLabel" required maxlength="80" cdkFocusInitial />
+        <mat-hint>{{ 'admin.wizard.custom.labelHint' | translate }}</mat-hint>
+        <mat-error>{{ 'admin.wizard.custom.required' | translate }}</mat-error>
+      </mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ 'admin.wizard.custom.value' | translate }}</mat-label>
+        <input
+          matInput
+          name="value"
+          [(ngModel)]="customValue"
+          #valueModel="ngModel"
+          required
+          maxlength="80"
+          pattern="[A-Za-z][A-Za-z0-9_]*"
+          spellcheck="false"
+          autocomplete="off"
+        />
+        <mat-hint>{{ 'admin.wizard.custom.valueHint' | translate }}</mat-hint>
+        <mat-error *ngIf="valueModel.hasError('required')">{{ 'admin.wizard.custom.required' | translate }}</mat-error>
+        <mat-error *ngIf="valueModel.hasError('pattern')">{{ 'admin.wizard.custom.pattern' | translate }}</mat-error>
+        <mat-error *ngIf="valueModel.hasError('duplicate')">{{ 'admin.wizard.custom.duplicate' | translate }}</mat-error>
+      </mat-form-field>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button matButton type="button" mat-dialog-close>{{ 'admin.wizard.custom.cancel' | translate }}</button>
+      <button matButton="filled" type="submit">{{ 'admin.wizard.custom.add' | translate }}</button>
+    </mat-dialog-actions>
+  </form>
+</ng-template>

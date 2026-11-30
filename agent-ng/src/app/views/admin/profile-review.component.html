@@ -1,0 +1,328 @@
+<div class="rv">
+  <section class="adm__card rv__hero">
+    <div class="rv__orb" aria-hidden="true"><mat-icon svgIcon="ai"></mat-icon></div>
+    <div class="rv__heroText">
+      <p class="adm__eyebrow">{{ 'admin.review.eyebrow' | translate }}</p>
+      <h2 class="adm__heading">{{ (pending.length ? 'admin.review.titlePending' : 'admin.review.titleReady') | translate }}</h2>
+      <p class="rv__heroSub">{{ draft.name }} · {{ objectNames }}</p>
+    </div>
+    <sat-status-tag [status]="pending.length ? 'warning' : 'success'">
+      {{ pending.length ? ('admin.review.needReview' | translate: { count: pending.length }) : ('admin.review.complete' | translate) }}
+    </sat-status-tag>
+  </section>
+
+  <div class="rv__metrics">
+    <div class="rv__metric">
+      <strong>{{ draft.systems.length }}</strong>
+      <span>{{ 'admin.review.metrics.solutions' | translate }}</span>
+    </div>
+    <div class="rv__metric">
+      <strong>{{ mappingCount }}</strong>
+      <span>{{ 'admin.review.metrics.mappings' | translate }}</span>
+    </div>
+    <div class="rv__metric">
+      <strong>{{ queryCount }}</strong>
+      <span>{{ 'admin.review.metrics.queries' | translate }}</span>
+    </div>
+  </div>
+
+  <div class="adm__alert adm__alert--info" *ngIf="notes.length">
+    <mat-icon svgIcon="info" aria-hidden="true"></mat-icon>
+    <ul class="adm__alertBody">
+      <li *ngFor="let n of notes">{{ n }}</li>
+    </ul>
+  </div>
+
+  <div class="rv__callout" *ngIf="pending.length; else readyBlock">
+    <mat-icon svgIcon="info" aria-hidden="true"></mat-icon>
+    <div class="rv__calloutText">
+      <strong>{{ 'admin.review.requiredTitle' | translate }}</strong>
+      <span>{{ 'admin.review.requiredBody' | translate: { sections: pendingNames, threshold: threshold } }}</span>
+    </div>
+    <button matButton="tonal" type="button" (click)="openPending()">{{ 'admin.review.reviewNow' | translate }}</button>
+  </div>
+  <ng-template #readyBlock>
+    <div class="rv__ready">
+      <mat-icon svgIcon="circle_check" aria-hidden="true"></mat-icon>
+      <span>{{ 'admin.review.readyBody' | translate }}</span>
+      <button matButton type="button" *ngIf="!showSections" (click)="showSections = true">{{ 'admin.review.inspect' | translate }}</button>
+    </div>
+  </ng-template>
+
+  <button type="button" class="rv__reveal" *ngIf="!showSections && pending.length" (click)="showSections = true">
+    {{ 'admin.review.inspect' | translate }}
+  </button>
+
+  <div class="rv__sections" *ngIf="showSections">
+    <section
+      class="rv__section"
+      *ngFor="let s of sections; trackBy: trackKey"
+      [id]="'rv-' + s.key"
+      [class.rv__section--required]="s.required && !s.reviewed"
+      [class.rv__section--open]="expanded.has(s.key)"
+    >
+      <h3 class="rv__sectionHead">
+        <button
+          type="button"
+          class="rv__toggle"
+          [attr.aria-expanded]="expanded.has(s.key)"
+          [attr.aria-controls]="'rv-body-' + s.key"
+          (click)="toggle(s.key)"
+        >
+          <span class="rv__sectionIcon"><mat-icon [svgIcon]="icons[s.key]" aria-hidden="true"></mat-icon></span>
+          <span class="rv__sectionText">
+            <strong>{{ 'admin.review.sections.' + s.key + '.title' | translate }}</strong>
+            <span>{{ summary(s.key) }}</span>
+          </span>
+          <span class="rv__sectionState">
+            <span class="rv__confidence" [class.rv__confidence--low]="s.required">
+              <mat-icon svgIcon="ai" aria-hidden="true"></mat-icon>{{ 'admin.review.confidence' | translate: { value: s.confidence } }}
+            </span>
+            <span class="rv__status" [class.rv__status--reviewed]="s.reviewed" [class.rv__status--required]="s.required && !s.reviewed">
+              {{ (s.reviewed ? 'admin.review.status.reviewed' : s.required ? 'admin.review.status.required' : 'admin.review.status.auto') | translate }}
+            </span>
+          </span>
+          <mat-icon class="rv__chevron" [svgIcon]="expanded.has(s.key) ? 'chevron_up' : 'chevron_down'" aria-hidden="true"></mat-icon>
+        </button>
+      </h3>
+
+      <div class="rv__body" *ngIf="expanded.has(s.key)" [id]="'rv-body-' + s.key">
+        <ng-container [ngSwitch]="s.key">
+          <!-- Tenant -->
+          <div *ngSwitchCase="'tenant'" class="rv__form">
+            <div class="rv__formHead">
+              <p>{{ 'admin.review.tenant.captured' | translate: { lob: lobName } }}</p>
+              <button matButton="tonal" type="button" (click)="identify.emit()" [disabled]="tenantBusy">
+                <mat-icon svgIcon="ai" [class.rv__thinking]="tenantBusy"></mat-icon>
+                {{ (tenantBusy ? 'admin.review.tenant.identifying' : 'admin.review.tenant.identify') | translate }}
+              </button>
+            </div>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'admin.review.tenant.name' | translate }}</mat-label>
+              <input matInput [(ngModel)]="draft.name" (ngModelChange)="changed.emit()" required maxlength="120" #nameModel="ngModel" />
+              <mat-error *ngIf="nameModel.hasError('required')">{{ 'admin.review.tenant.nameRequired' | translate }}</mat-error>
+            </mat-form-field>
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label>{{ 'admin.review.tenant.host' | translate }}</mat-label>
+              <input
+                matInput
+                [(ngModel)]="draft.identifier.hostName"
+                (ngModelChange)="changed.emit()"
+                required
+                pattern="([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}"
+                spellcheck="false"
+                #hostModel="ngModel"
+              />
+              <mat-hint>{{ 'admin.review.tenant.hostHint' | translate }}</mat-hint>
+              <mat-error *ngIf="hostModel.hasError('required')">{{ 'admin.review.tenant.hostRequired' | translate }}</mat-error>
+              <mat-error *ngIf="hostModel.hasError('pattern')">{{ 'admin.review.tenant.hostPattern' | translate }}</mat-error>
+            </mat-form-field>
+            <div class="rv__formRow">
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ 'admin.review.tenant.path' | translate }}</mat-label>
+                <input matInput [(ngModel)]="draft.identifier.pathParam" (ngModelChange)="changed.emit()" spellcheck="false" />
+              </mat-form-field>
+              <mat-form-field subscriptSizing="dynamic">
+                <mat-label>{{ 'admin.review.tenant.query' | translate }}</mat-label>
+                <input matInput [(ngModel)]="draft.identifier.queryParam" (ngModelChange)="changed.emit()" spellcheck="false" />
+              </mat-form-field>
+            </div>
+            <p class="rv__hint">{{ 'admin.review.tenant.optionalHint' | translate }}</p>
+          </div>
+
+          <!-- Content systems -->
+          <div *ngSwitchCase="'systems'" class="rv__list">
+            <div class="rv__row" *ngFor="let sys of draft.systems">
+              <mat-icon svgIcon="database" aria-hidden="true"></mat-icon>
+              <span class="rv__rowText">{{ sys }}</span>
+              <sat-status-tag status="info" [hideIcon]="true" *ngIf="sys === draft.defaultSystem">{{ 'admin.wizard.systems.default' | translate }}</sat-status-tag>
+            </div>
+            <button matButton type="button" class="rv__change" (click)="editStep.emit(0)">
+              <mat-icon svgIcon="pencil"></mat-icon>{{ 'admin.review.change' | translate }}
+            </button>
+          </div>
+
+          <!-- Business objects -->
+          <div *ngSwitchCase="'objects'" class="rv__list">
+            <div class="rv__row" *ngFor="let o of draft.businessObjects">
+              <mat-icon svgIcon="dataset_linked" aria-hidden="true"></mat-icon>
+              <span class="rv__rowText">{{ o.label }} <code>{{ o.value }}</code></span>
+              <sat-category-tag category="gray" *ngIf="o.custom">{{ 'admin.wizard.objects.custom' | translate }}</sat-category-tag>
+            </div>
+            <button matButton type="button" class="rv__change" (click)="editStep.emit(1)">
+              <mat-icon svgIcon="pencil"></mat-icon>{{ 'admin.review.change' | translate }}
+            </button>
+          </div>
+
+          <!-- Import configuration -->
+          <div *ngSwitchCase="'import'">
+            <ng-container *ngTemplateOutlet="pairPicker"></ng-container>
+            <div class="rv__actions">
+              <button matButton="tonal" type="button" (click)="suggestSources()" [disabled]="!!busy || !currentDocs.length">
+                <mat-icon svgIcon="ai" [class.rv__thinking]="busy === 'sources'"></mat-icon>
+                {{ (busy === 'sources' ? 'admin.review.import.suggesting' : 'admin.review.import.suggest') | translate }}
+              </button>
+              <button matButton="outlined" type="button" (click)="openAdd()" [disabled]="!!busy || !catalog">
+                <mat-icon svgIcon="plus_small"></mat-icon>{{ 'admin.review.import.add' | translate }}
+              </button>
+            </div>
+            <p class="rv__empty" *ngIf="!currentDocs.length && !addGhosts.length">
+              {{ 'admin.review.import.empty' | translate: { object: objectLabel, system: system } }}
+            </p>
+            <article class="rv__doc" *ngFor="let d of currentDocs; trackBy: trackDoc" [class.rv__doc--working]="working.has(d.documentTypeId)">
+              <header class="rv__docHead">
+                <mat-icon svgIcon="document" aria-hidden="true"></mat-icon>
+                <div class="rv__docTitle">
+                  <strong>{{ mappingName(d) }}</strong>
+                  <span class="rv__docMeta">
+                    {{ 'admin.review.import.keywords' | translate: { count: d.keywords.length } }}
+                    <span aria-hidden="true">·</span>
+                    <sat-category-tag category="blue" *ngIf="d.matchConfidence != null">
+                      <mat-icon svgIcon="ai"></mat-icon>{{ 'admin.review.import.aiSuggested' | translate }}
+                    </sat-category-tag>
+                    <sat-category-tag category="gray" *ngIf="d.matchConfidence == null">{{ 'admin.review.import.addedByYou' | translate }}</sat-category-tag>
+                  </span>
+                </div>
+                <span class="rv__confidence" [class.rv__confidence--low]="(d.importConfidence ?? 100) < threshold">
+                  {{ 'admin.review.confidence' | translate: { value: d.importConfidence ?? 100 } }}
+                </span>
+                <button
+                  matIconButton
+                  type="button"
+                  (click)="removeDoc(d)"
+                  [disabled]="!!busy"
+                  [attr.aria-label]="'admin.review.import.remove' | translate: { name: mappingName(d) }"
+                >
+                  <mat-icon svgIcon="trash"></mat-icon>
+                </button>
+              </header>
+              <div class="rv__keywords">
+                <div class="rv__kw" *ngFor="let k of d.keywords; trackBy: trackKeyword">
+                  <div class="rv__kwTop">
+                    <span class="rv__kwName">
+                      {{ k.name }}<span class="rv__required" *ngIf="k.required" aria-hidden="true">*</span>
+                    </span>
+                    <sat-category-tag category="blue" *ngIf="k.keywordId === d.recordKeywordId">{{ 'admin.review.import.recordId' | translate }}</sat-category-tag>
+                    <span class="rv__kwConf" [class.rv__kwConf--low]="(k.confidence ?? 100) < threshold">{{ k.confidence ?? 100 }}%</span>
+                  </div>
+                  <div class="rv__kwEdit">
+                    <mat-form-field class="rv__kwSource" subscriptSizing="dynamic">
+                      <mat-select
+                        [value]="k.source"
+                        (selectionChange)="setSource(d, k, $event.value)"
+                        [disabled]="k.keywordId === d.recordKeywordId || !!busy"
+                        [aria-label]="'admin.review.import.sourceFor' | translate: { name: k.name }"
+                        panelClass="satori"
+                      >
+                        <mat-option *ngFor="let src of sources" [value]="src">{{ sourceLabel(src) }}</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                    <mat-form-field class="rv__kwField" subscriptSizing="dynamic" *ngIf="k.source === 'lob'">
+                      <input
+                        matInput
+                        [ngModel]="k.lobProperty"
+                        (ngModelChange)="setLobProperty(d, k, $event)"
+                        [placeholder]="'admin.review.import.fieldPlaceholder' | translate"
+                        [attr.aria-label]="'admin.review.import.fieldFor' | translate: { name: k.name, lob: lobName }"
+                        spellcheck="false"
+                      />
+                    </mat-form-field>
+                  </div>
+                </div>
+              </div>
+            </article>
+            <div class="adm__ghost rv__docGhost" *ngFor="let g of addGhosts" aria-hidden="true"></div>
+          </div>
+
+          <!-- View configuration -->
+          <div *ngSwitchCase="'view'">
+            <ng-container *ngTemplateOutlet="pairPicker"></ng-container>
+            <div class="rv__actions">
+              <button matButton="tonal" type="button" (click)="suggestQueries()" [disabled]="!!busy || !currentDocs.length">
+                <mat-icon svgIcon="ai" [class.rv__thinking]="busy === 'queries'"></mat-icon>
+                {{ (busy === 'queries' ? 'admin.review.view.suggesting' : 'admin.review.view.suggest') | translate }}
+              </button>
+            </div>
+            <p class="rv__empty" *ngIf="!currentDocs.length">{{ 'admin.review.view.empty' | translate }}</p>
+            <article class="rv__doc" *ngFor="let d of currentDocs; trackBy: trackDoc" [class.rv__doc--working]="working.has(d.documentTypeId)">
+              <header class="rv__docHead">
+                <mat-icon svgIcon="document" aria-hidden="true"></mat-icon>
+                <div class="rv__docTitle">
+                  <strong>{{ mappingName(d) }}</strong>
+                </div>
+                <span class="rv__confidence" [class.rv__confidence--low]="(d.queryId ? d.viewConfidence ?? 100 : 0) < threshold">
+                  {{ 'admin.review.confidence' | translate: { value: d.queryId ? d.viewConfidence ?? 100 : 0 } }}
+                </span>
+              </header>
+              <mat-form-field class="rv__query" subscriptSizing="dynamic">
+                <mat-label>{{ 'admin.review.view.query' | translate }}</mat-label>
+                <mat-select [value]="d.queryId ?? null" (selectionChange)="setQuery(d, $event.value)" [disabled]="!!busy" panelClass="satori">
+                  <mat-option [value]="null">{{ 'admin.review.view.none' | translate }}</mat-option>
+                  <mat-option *ngFor="let q of queries" [value]="q.id">{{ q.name || q.id }}</mat-option>
+                </mat-select>
+                <mat-hint>{{ filterHint(d) }}</mat-hint>
+              </mat-form-field>
+            </article>
+          </div>
+        </ng-container>
+
+        <div class="rv__sectionFooter">
+          <span>
+            {{ (s.reviewed ? 'admin.review.footer.reviewed' : s.required ? 'admin.review.footer.required' : 'admin.review.footer.optional') | translate }}
+          </span>
+          <button matButton type="button" *ngIf="s.reviewed" (click)="markReviewed(s.key, false)" [attr.aria-pressed]="true">
+            <mat-icon svgIcon="check"></mat-icon>{{ 'admin.review.reviewed' | translate }}
+          </button>
+          <button matButton="tonal" type="button" *ngIf="!s.reviewed" (click)="markReviewed(s.key, true)" [attr.aria-pressed]="false">
+            <mat-icon svgIcon="check"></mat-icon>{{ 'admin.review.markReviewed' | translate }}
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<ng-template #pairPicker>
+  <div class="rv__pair">
+    <mat-form-field *ngIf="draft.systems.length > 1" subscriptSizing="dynamic">
+      <mat-label>{{ 'admin.review.pair.system' | translate }}</mat-label>
+      <mat-select [(value)]="system" panelClass="satori">
+        <mat-option *ngFor="let sys of draft.systems" [value]="sys">{{ sys }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field *ngIf="draft.businessObjects.length > 1" subscriptSizing="dynamic">
+      <mat-label>{{ 'admin.review.pair.object' | translate }}</mat-label>
+      <mat-select [(value)]="object" panelClass="satori">
+        <mat-option *ngFor="let o of draft.businessObjects" [value]="o.value">{{ o.label }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <p class="rv__pairText" *ngIf="draft.systems.length <= 1 && draft.businessObjects.length <= 1">
+      {{ 'admin.review.pair.single' | translate: { object: objectLabel, system: system } }}
+    </p>
+  </div>
+</ng-template>
+
+<ng-template #addDialog>
+  <h2 mat-dialog-title>{{ 'admin.review.add.title' | translate }}</h2>
+  <mat-dialog-content class="rv__addDialog">
+    <p class="rv__addIntro">{{ 'admin.review.add.body' | translate: { object: objectLabel, system: system } }}</p>
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>{{ 'admin.review.add.search' | translate }}</mat-label>
+      <input matInput [(ngModel)]="addSearch" autocomplete="off" cdkFocusInitial />
+    </mat-form-field>
+    <div class="rv__addList" role="group" [attr.aria-label]="'admin.review.add.title' | translate">
+      <mat-checkbox *ngFor="let t of addOptions" [checked]="addSelection.has(t.id)" (change)="toggleAdd(t.id, $event.checked)">
+        <span class="rv__addName">{{ t.name }}</span>
+        <span class="rv__addMeta">{{ 'admin.review.import.keywords' | translate: { count: t.keywords.length } }}</span>
+      </mat-checkbox>
+      <p class="rv__empty" *ngIf="!addOptions.length">{{ 'admin.review.add.none' | translate }}</p>
+    </div>
+    <p class="rv__addNote"><mat-icon svgIcon="ai" aria-hidden="true"></mat-icon>{{ 'admin.review.add.note' | translate }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" mat-dialog-close>{{ 'admin.review.add.cancel' | translate }}</button>
+    <button matButton="filled" type="button" [disabled]="!addSelection.size" (click)="confirmAdd()">
+      {{ 'admin.review.add.confirm' | translate: { count: addSelection.size } }}
+    </button>
+  </mat-dialog-actions>
+</ng-template>

@@ -58,6 +58,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "pdf.worker.min.mjs",
+                "input": "node_modules/pdfjs-dist/build",
+                "output": "/"
+              },
+              {
+                "glob": "*.json",
+                "input": "node_modules/@hylandsoftware/satori-viewer/library/i18n",
+                "output": "i18n/satori-viewer"
               }
             ],
             "styles": [

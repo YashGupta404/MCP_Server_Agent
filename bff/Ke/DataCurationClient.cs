@@ -21,7 +21,8 @@ public sealed class DataCurationOptions
 }
 
 public sealed record DataCurationResult(
-    string JobId, string Status, string? FileType, int? PageCount, string Markdown, string Text);
+    string JobId, string Status, string? FileType, int? PageCount, string Markdown, string Text,
+    int? ImageWidth = null, int? ImageHeight = null);
 
 public sealed class DataCurationClient
 {
@@ -145,7 +146,28 @@ public sealed class DataCurationClient
                        && md.TryGetProperty("output", out var mo) && mo.ValueKind == JsonValueKind.String
             ? mo.GetString() ?? ""
             : "";
-        return new DataCurationResult(jobId, status, fileType, pageCount, markdown, CleanMarkdown(markdown));
+        var (width, height) = ImageSize(resDoc.RootElement);
+        return new DataCurationResult(jobId, status, fileType, pageCount, markdown, CleanMarkdown(markdown), width, height);
+    }
+
+    // Images only: "json" (an object or a JSON string) has metadata {name: "Dimensions", value: "1224 x 1584"}; the
+    // LOC boxes of an image are in these pixels. PDFs report no size (their boxes are 96-dpi units).
+    private static (int?, int?) ImageSize(JsonElement root)
+    {
+        if (!root.TryGetProperty("json", out var json)) return (null, null);
+        try
+        {
+            using var parsed = json.ValueKind == JsonValueKind.String ? JsonDocument.Parse(json.GetString()!) : null;
+            var meta = parsed?.RootElement ?? json;
+            if (!meta.TryGetProperty("metadata", out var items) || items.ValueKind != JsonValueKind.Array) return (null, null);
+            foreach (var item in items.EnumerateArray())
+                if (item.TryGetProperty("name", out var n) && n.GetString() == "Dimensions"
+                    && item.TryGetProperty("value", out var v)
+                    && Regex.Match(v.GetString() ?? "", @"^\s*(\d+)\s*x\s*(\d+)") is { Success: true } m)
+                    return (int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value));
+        }
+        catch (JsonException) { }
+        return (null, null);
     }
 
     // Drops the <!-- LOC: ... --> position comments and image placeholders; keeps the text lines.

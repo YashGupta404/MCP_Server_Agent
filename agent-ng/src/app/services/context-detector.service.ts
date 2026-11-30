@@ -17,6 +17,75 @@ export class ContextDetectorService {
     /* Workday auto-scroll probe — not yet implemented. */
   }
 
+  async getActiveTab(): Promise<{ url: string; title: string } | null> {
+    if (!ext?.tabs?.query) return null;
+    try {
+      const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
+      return tab ? { url: tab.url || '', title: tab.title || '' } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Visible text of the active tab (incl. same-origin frames and shadow roots), for the record-context agent.
+  // Lighter than captureActivePage: no DOM structure.
+  async capturePageText(maxChars = 12000): Promise<{ url: string; title: string; text: string } | null> {
+    if (!ext?.tabs?.query) return null;
+    let tab: any;
+    try {
+      [tab] = await ext.tabs.query({ active: true, currentWindow: true });
+    } catch {
+      return null;
+    }
+    if (!tab?.id) return null;
+    const fallback = { url: tab.url || '', title: tab.title || '', text: '' };
+    if (!ext?.scripting?.executeScript) return fallback;
+    try {
+      const [res] = await ext.scripting.executeScript({
+        target: { tabId: tab.id },
+        args: [maxChars],
+        func: (max: number) => {
+          const parts: string[] = [];
+          const seen = new Set<string>();
+          const grab = (doc: Document | null, depth: number) => {
+            if (!doc || depth > 3) return;
+            const text = (doc.body?.innerText || '').trim();
+            if (text && !seen.has(text)) {
+              seen.add(text);
+              parts.push(text);
+            }
+            const roots: (Document | ShadowRoot)[] = [doc];
+            for (let i = 0; i < roots.length && i < 500; i++) {
+              roots[i].querySelectorAll('*').forEach((el) => {
+                const sr = (el as HTMLElement).shadowRoot;
+                if (sr) roots.push(sr);
+              });
+            }
+            for (const frame of roots.flatMap((r) => Array.from(r.querySelectorAll('iframe,frame')) as HTMLIFrameElement[])) {
+              let child: Document | null = null;
+              try {
+                child = frame.contentDocument;
+              } catch {
+                child = null;
+              }
+              grab(child, depth + 1);
+            }
+          };
+          try {
+            grab(document, 0);
+          } catch {
+            /* partial text is still useful */
+          }
+          return { url: location.href, title: document.title, text: parts.join('\n\n').slice(0, max) };
+        },
+      });
+      const r = res?.result;
+      return r ? { url: r.url || fallback.url, title: r.title || fallback.title, text: r.text || '' } : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
   async getActiveContext(): Promise<RecordContext | null> {
     const dbg: string[] = [`tabs=${!!ext?.tabs?.query}`, `rt=${!!ext?.runtime?.sendMessage}`, `scr=${!!ext?.scripting?.executeScript}`];
     let ctx = await this.fromActiveTab(dbg);

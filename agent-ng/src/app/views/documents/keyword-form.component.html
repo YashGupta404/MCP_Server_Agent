@@ -1,0 +1,47 @@
+<div class="kf">
+  <mat-form-field class="kf__type" subscriptSizing="dynamic">
+    <mat-label>{{ 'queue.type.label' | translate }}</mat-label>
+    <mat-select
+      [value]="item.documentTypeId"
+      (selectionChange)="onType($event.value)"
+      [disabled]="readOnly || item.reclassifying || !item.candidates.length"
+      [errorStateMatcher]="matcher('documentType')"
+      panelClass="satori"
+    >
+      <mat-option *ngFor="let t of item.candidates" [value]="t.id">{{ t.name }}</mat-option>
+    </mat-select>
+    <mat-hint *ngIf="item.reclassifying">{{ 'queue.type.rerun' | translate }}</mat-hint>
+    <mat-hint *ngIf="!item.reclassifying && item.documentTypeId && item.typeConfidence !== null">
+      {{ 'queue.type.confidence' | translate: { value: item.typeConfidence } }}
+    </mat-hint>
+    <mat-error>{{ 'queue.errors.type' | translate }}</mat-error>
+  </mat-form-field>
+  <p class="kf__reason" *ngIf="item.typeReason && !item.reclassifying">{{ item.typeReason }}</p>
+  <mat-progress-bar *ngIf="item.reclassifying" mode="indeterminate" [attr.aria-label]="'queue.type.rerun' | translate"></mat-progress-bar>
+
+  <div
+    class="kf__field"
+    *ngFor="let f of item.fields; trackBy: trackById"
+    [class.kf__field--active]="f.id === activeId"
+    [class.kf__field--low]="isLow(f)"
+  >
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>{{ f.name }}</mat-label>
+      <input
+        matInput
+        [ngModel]="f.value"
+        (ngModelChange)="onValue(f, $event)"
+        (focus)="focused.emit(f)"
+        [readonly]="readOnly || f.isRecord"
+        [required]="f.required"
+        [errorStateMatcher]="matcher(f.id)"
+        [attr.inputmode]="numeric(f) ? 'decimal' : null"
+        spellcheck="false"
+        autocomplete="off"
+      />
+      <span matTextSuffix class="kf__source">{{ sourceLabel(f) }}</span>
+      <mat-hint [class.kf__hint--low]="isLow(f)">{{ hint(f) }}</mat-hint>
+      <mat-error>{{ (errors[f.id] || '') | translate }}</mat-error>
+    </mat-form-field>
+  </div>
+</div>

@@ -1,0 +1,60 @@
+<div class="rv">
+  <header class="rv__head">
+    <div class="rv__titles">
+      <div class="rv__eyebrow">{{ 'review.eyebrow' | translate }}</div>
+      <h2 class="rv__title" mat-dialog-title [title]="item.file.name">{{ item.file.name }}</h2>
+      <p class="rv__desc">{{ 'review.description' | translate }}</p>
+    </div>
+    <sat-status-tag [status]="item.reviewed ? 'success' : 'info'" [hideIcon]="!item.reviewed">
+      {{ item.reviewed ? ('review.reviewed' | translate) : typeName || ('queue.type.none' | translate) }}
+    </sat-status-tag>
+    <button matIconButton type="button" mat-dialog-close [attr.aria-label]="'review.close' | translate">
+      <mat-icon svgIcon="x_small"></mat-icon>
+    </button>
+  </header>
+
+  <div class="rv__body">
+    <section class="rv__viewer" [attr.aria-label]="'review.viewer' | translate">
+      <div class="rv__ghost" *ngIf="loading" role="status" [attr.aria-label]="'review.loading' | translate">
+        <div class="rv__ghostPage"></div>
+      </div>
+
+      <div class="rv__none" *ngIf="!loading && noPreview">
+        <mat-icon svgIcon="document" aria-hidden="true"></mat-icon>
+        <h3>{{ 'review.noPreview.title' | translate }}</h3>
+        <p>{{ 'review.noPreview.body' | translate }}</p>
+      </div>
+
+      <ng-container *ngIf="dataSource">
+        <div class="rv__toolbar">
+          <span class="rv__pages">
+            <mat-icon svgIcon="pages" aria-hidden="true"></mat-icon>{{ 'review.pages' | translate: { count: pageCount } }}
+          </span>
+          <sat-viewer-toolbar [viewer]="viewer">
+            <sat-viewer-toolbar-zooming></sat-viewer-toolbar-zooming>
+            <sat-viewer-toolbar-fit-width></sat-viewer-toolbar-fit-width>
+          </sat-viewer-toolbar>
+          <button matButton type="button" [attr.aria-pressed]="showHighlights" (click)="toggleHighlights()">
+            <mat-icon svgIcon="scan_document"></mat-icon>{{ 'review.highlights' | translate }}
+          </button>
+        </div>
+        <sat-viewer #viewer class="rv__canvas" [dataSource]="dataSource">
+          <sat-viewer-highlight-block-layer [dataSource]="highlights"></sat-viewer-highlight-block-layer>
+        </sat-viewer>
+      </ng-container>
+
+      <p class="rv__note" aria-live="polite">
+        <mat-icon svgIcon="info" aria-hidden="true"></mat-icon>
+        <span>{{ note }}</span>
+      </p>
+    </section>
+
+    <section class="rv__form" [attr.aria-label]="'review.form' | translate">
+      <agent-keyword-form [item]="item" [activeId]="activeId" (focused)="onFocus($event)"></agent-keyword-form>
+    </section>
+  </div>
+
+  <footer class="rv__foot">
+    <button matButton="filled" type="button" (click)="done()">{{ 'review.done' | translate }}</button>
+  </footer>
+</div>

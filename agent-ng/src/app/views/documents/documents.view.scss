@@ -348,6 +348,17 @@
   color: var(--mat-sys-primary) !important;
   border-bottom-color: var(--mat-sys-primary) !important;
 }
+.docs__tabCount {
+  display: inline-block;
+  min-width: 18px;
+  margin-inline-start: 6px;
+  padding: 0 5px;
+  border-radius: var(--mat-sys-corner-full);
+  font: var(--mat-sys-label-small);
+  line-height: 18px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
 .docs__content {
   padding: 14px 16px 16px;
 }

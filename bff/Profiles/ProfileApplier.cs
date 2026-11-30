@@ -102,19 +102,21 @@ static class ProfileApplier
         }),
     }).ToArray());
 
-    // Record keyword -> inputSource 1 (LOB object property). Every other keyword -> 6 (manual entry): UCEB has no
-    // "extracted from the document" source, so the panel supplies those values at upload time.
+    // LOB keywords -> inputSource 1 (LOB object property). Document and manual keywords -> 6 (manual entry): UCEB has
+    // no "extracted from the document" source, so the panel supplies those values at upload time.
     private static JsonObject BuildEntry(string busObject, DocTypeMapping doc, string? groupId, string recordIdProperty)
     {
         var imports = new JsonArray();
         foreach (var k in doc.Keywords)
         {
             var isRecord = string.Equals(k.KeywordId, doc.RecordKeywordId, StringComparison.OrdinalIgnoreCase);
+            var property = isRecord ? (string.IsNullOrWhiteSpace(k.LobProperty) ? recordIdProperty : k.LobProperty) : k.LobProperty;
+            var fromLob = (isRecord || k.Source == "lob") && !string.IsNullOrWhiteSpace(property);
             imports.Add(new JsonObject
             {
                 ["ecmFieldName"] = k.KeywordId,
-                ["inputSource"] = isRecord ? "1" : "6",
-                ["value"] = Value(isRecord ? recordIdProperty : "", k.DataType),
+                ["inputSource"] = fromLob ? "1" : "6",
+                ["value"] = Value(fromLob ? property! : "", k.DataType),
             });
         }
         return new JsonObject
@@ -143,7 +145,8 @@ static class ProfileApplier
     {
         var meta = catalog.Query(doc.QueryId);
         var inputs = (meta?["inputs"] as JsonArray)?.OfType<JsonObject>().ToList() ?? new();
-        var filterInput = inputs.FirstOrDefault(i => string.Equals(i["id"]?.ToString(), doc.RecordKeywordId, StringComparison.OrdinalIgnoreCase));
+        var filterInput = inputs.FirstOrDefault(i => string.Equals(i["id"]?.ToString(), doc.QueryFilterInputId, StringComparison.OrdinalIgnoreCase))
+                          ?? inputs.FirstOrDefault(i => string.Equals(i["id"]?.ToString(), doc.RecordKeywordId, StringComparison.OrdinalIgnoreCase));
         var recordKeyword = doc.Keywords.FirstOrDefault(k => string.Equals(k.KeywordId, doc.RecordKeywordId, StringComparison.OrdinalIgnoreCase));
 
         var filters = new JsonArray();
@@ -196,17 +199,21 @@ static class ProfileApplier
         };
     }
 
-    // Keeps an existing boContext; only fills it when the system has none yet (new system configs).
+    // Keeps an existing boContext when it points at a keyword the profile uses; otherwise (new system configs come
+    // with the hfs default hfs_sObject_Id) it is replaced by the profile's record keyword.
     private static void EnsureContextParams(JsonObject boc, SystemSolution solution, string recordIdProperty)
     {
-        if (boc["contextParams"]?["boContext"]?["ecmPropId"] is not null) return;
-        var doc = solution.BusinessObjects.Values.SelectMany(o => o.DocumentTypes).FirstOrDefault(d => !string.IsNullOrWhiteSpace(d.RecordKeywordId));
+        var docs = solution.BusinessObjects.Values.SelectMany(o => o.DocumentTypes).ToList();
+        var current = boc["contextParams"]?["boContext"]?["ecmPropId"]?.ToString();
+        if (current is not null && docs.Any(d => d.Keywords.Any(k => string.Equals(k.KeywordId, current, StringComparison.OrdinalIgnoreCase))))
+            return;
+        var doc = docs.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d.RecordKeywordId));
         if (doc is null) return;
         var kw = doc.Keywords.FirstOrDefault(k => string.Equals(k.KeywordId, doc.RecordKeywordId, StringComparison.OrdinalIgnoreCase));
         if (boc["contextParams"] is not JsonObject cp) boc["contextParams"] = cp = new JsonObject();
         cp["boContext"] = new JsonObject
         {
-            ["boProp"] = recordIdProperty,
+            ["boProp"] = string.IsNullOrWhiteSpace(kw?.LobProperty) ? recordIdProperty : kw.LobProperty,
             ["ecmProp"] = kw?.Name ?? doc.RecordKeywordId,
             ["ecmPropId"] = doc.RecordKeywordId,
         };

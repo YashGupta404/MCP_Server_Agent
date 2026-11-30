@@ -1,0 +1,746 @@
+{
+  "data": {
+    "configurations": {
+      "operationConfig": {
+        "query": {
+          "pageSize": 10,
+          "maxResults": null
+        },
+        "capture": {
+          "fileSizeLimit": 2000,
+          "fileTypesAllowed": [
+            "bmp",
+            "jpg",
+            "jpeg",
+            "png",
+            "pdf",
+            "tiff",
+            "docx",
+            "pptx",
+            "xlsx",
+            "txt",
+            "json",
+            "mp4",
+            "mp3"
+          ]
+        },
+        "rendition": null,
+        "viewer": {
+          "baseUrl": "https://oifsdev.hyland.com/QuickAccessViewer/viewer/document/{doc_id}"
+        }
+      },
+      "businessObjectConfig": {
+        "contextParams": {
+          "boContext": {
+            "boProp": "Id",
+            "ecmProp": "hfs_sObject_Id",
+            "ecmPropId": "223"
+          },
+          "boUser": {
+            "boProp": "CreatedById",
+            "ecmProp": "hfs_sObject_owner",
+            "ecmPropId": "224"
+          }
+        },
+        "additionalConfig": [
+          {
+            "busObject": "account",
+            "ecmContentTypeName": "Invoices",
+            "ecmContentTypeId": "205",
+            "ecmContentTypeGroupId": "116",
+            "contextParams": [],
+            "ecmMetadataFieldLabels": [
+              {
+                "ecmColumnName": "Vendor Name",
+                "ecmColumnId": "228",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Vendor Name",
+                    "description": "Default label for 228"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Invoice #",
+                "ecmColumnId": "229",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Invoice #",
+                    "description": "Default label for 229"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Invoice Total",
+                "ecmColumnId": "227",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Invoice Total",
+                    "description": "Default label for 227"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Invoice Date",
+                "ecmColumnId": "226",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Invoice Date",
+                    "description": "Default label for 226"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "hfs_sObject_Id",
+                "ecmColumnId": "223",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "hfs_sObject_Id",
+                    "description": "Default label for 223"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "hfs_sObject_owner",
+                "ecmColumnId": "224",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "hfs_sObject_owner",
+                    "description": "Default label for 224"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "currency_type",
+                "ecmColumnId": "234",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "currency_type",
+                    "description": "Default label for 234"
+                  }
+                ]
+              }
+            ],
+            "displayColumns": {
+              "ecmColumnSets": [
+                {
+                  "formFactorId": "desktop",
+                  "columns": [
+                    "228",
+                    "229",
+                    "227",
+                    "226",
+                    "223",
+                    "224",
+                    "234"
+                  ]
+                }
+              ],
+              "defaultFormFactor": "desktop"
+            },
+            "metadataFieldImportMappings": [
+              {
+                "ecmFieldName": "228",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "229",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "227",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "226",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "223",
+                "inputSource": "1",
+                "value": {
+                  "value": "Id",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "224",
+                "inputSource": "1",
+                "value": {
+                  "value": "OwnerId",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "234",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "Currency",
+                  "format": ""
+                }
+              }
+            ],
+            "defaultListQuery": {
+              "name": "Docs by sObjectId",
+              "id": "115",
+              "type": "PreConfigured",
+              "default": true
+            }
+          },
+          {
+            "busObject": "account",
+            "ecmContentTypeName": "SCH - Schedule A",
+            "ecmContentTypeId": "152",
+            "ecmContentTypeGroupId": "111",
+            "contextParams": [],
+            "ecmMetadataFieldLabels": [
+              {
+                "ecmColumnName": "App #",
+                "ecmColumnId": "192",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "App #",
+                    "description": "Default label for 192"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Customer Name",
+                "ecmColumnId": "193",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Customer Name",
+                    "description": "Default label for 193"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Customer Number",
+                "ecmColumnId": "194",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Customer Number",
+                    "description": "Default label for 194"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "APP",
+                "ecmColumnId": "195",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "APP",
+                    "description": "Default label for 195"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "C-Can",
+                "ecmColumnId": "196",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "C-Can",
+                    "description": "Default label for 196"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Import File Name",
+                "ecmColumnId": "162",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Import File Name",
+                    "description": "Default label for 162"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Folder Level 1",
+                "ecmColumnId": "197",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Folder Level 1",
+                    "description": "Default label for 197"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Folder Level 3",
+                "ecmColumnId": "199",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Folder Level 3",
+                    "description": "Default label for 199"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Folder Level 2",
+                "ecmColumnId": "198",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Folder Level 2",
+                    "description": "Default label for 198"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Broker Number",
+                "ecmColumnId": "200",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Broker Number",
+                    "description": "Default label for 200"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Vendor Number",
+                "ecmColumnId": "201",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Vendor Number",
+                    "description": "Default label for 201"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "hfs_sObject_Id",
+                "ecmColumnId": "223",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "hfs_sObject_Id",
+                    "description": "Default label for 223"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "hfs_sObject_owner",
+                "ecmColumnId": "224",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "hfs_sObject_owner",
+                    "description": "Default label for 224"
+                  }
+                ]
+              }
+            ],
+            "displayColumns": {
+              "ecmColumnSets": [
+                {
+                  "formFactorId": "desktop",
+                  "columns": [
+                    "192",
+                    "193",
+                    "194",
+                    "195",
+                    "196",
+                    "162",
+                    "197",
+                    "199",
+                    "198",
+                    "200",
+                    "201",
+                    "223",
+                    "224"
+                  ]
+                }
+              ],
+              "defaultFormFactor": "desktop"
+            },
+            "metadataFieldImportMappings": [
+              {
+                "ecmFieldName": "192",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "193",
+                "inputSource": "1",
+                "value": {
+                  "value": "Name",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "194",
+                "inputSource": "1",
+                "value": {
+                  "value": "AccountNumber",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "195",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "196",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "162",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "197",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "199",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "198",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "200",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "201",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "223",
+                "inputSource": "1",
+                "value": {
+                  "value": "Id",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "224",
+                "inputSource": "1",
+                "value": {
+                  "value": "OwnerId",
+                  "type": "String",
+                  "format": ""
+                }
+              }
+            ],
+            "defaultListQuery": {
+              "name": "Docs by sObjectId",
+              "id": "115",
+              "type": "PreConfigured",
+              "default": true
+            }
+          },
+          {
+            "busObject": "account",
+            "ecmContentTypeName": "Installation Invoice",
+            "ecmContentTypeId": "214",
+            "ecmContentTypeGroupId": "118",
+            "contextParams": [],
+            "ecmMetadataFieldLabels": [
+              {
+                "ecmColumnName": "Customer Number",
+                "ecmColumnId": "194",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Customer Number",
+                    "description": "Default label for 194"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Customer Name",
+                "ecmColumnId": "193",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Customer Name",
+                    "description": "Default label for 193"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "hfs_sObject_Id",
+                "ecmColumnId": "223",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "hfs_sObject_Id",
+                    "description": "Default label for 223"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "hfs_sObject_owner",
+                "ecmColumnId": "224",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "hfs_sObject_owner",
+                    "description": "Default label for 224"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Contact Integer",
+                "ecmColumnId": "233",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Contact Integer",
+                    "description": "Default label for 233"
+                  }
+                ]
+              }
+            ],
+            "displayColumns": {
+              "ecmColumnSets": [
+                {
+                  "formFactorId": "desktop",
+                  "columns": [
+                    "194",
+                    "193",
+                    "223",
+                    "224",
+                    "233"
+                  ]
+                }
+              ],
+              "defaultFormFactor": "desktop"
+            },
+            "metadataFieldImportMappings": [
+              {
+                "ecmFieldName": "194",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "193",
+                "inputSource": "1",
+                "value": {
+                  "value": "Name",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "223",
+                "inputSource": "1",
+                "value": {
+                  "value": "Id",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "224",
+                "inputSource": "1",
+                "value": {
+                  "value": "OwnerId",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "233",
+                "inputSource": "6",
+                "value": {
+                  "value": "",
+                  "type": "Integer",
+                  "format": ""
+                }
+              }
+            ],
+            "defaultListQuery": {
+              "name": "Docs by sObjectId",
+              "id": "115",
+              "type": "PreConfigured",
+              "default": true
+            }
+          }
+        ],
+        "queryConfig": [
+          {
+            "busObject": "account",
+            "queries": [
+              {
+                "name": "Docs by sObjectId",
+                "id": "115",
+                "label": null,
+                "description": null,
+                "type": "PreConfigured",
+                "default": true,
+                "filterClauses": [
+                  {
+                    "ecmFieldName": "hfs_sObject_Id",
+                    "ecmFieldId": "223",
+                    "inputSource": "1",
+                    "value": {
+                      "value": "",
+                      "type": "String",
+                      "format": ""
+                    },
+                    "editable": false,
+                    "operator": "EqualsCaseInsensitive"
+                  }
+                ],
+                "displayColumns": {
+                  "ecmColumnSets": [
+                    {
+                      "formFactorId": "desktop",
+                      "columns": [
+                        "DocumentName",
+                        "DocumentDate",
+                        "DocumentTypeName",
+                        "223"
+                      ]
+                    }
+                  ],
+                  "defaultFormFactor": "desktop"
+                },
+                "displayColumnConfig": [
+                  {
+                    "ecmColumnName": "Document Name",
+                    "ecmColumnId": "DocumentName",
+                    "type": "String",
+                    "localeStrings": null
+                  },
+                  {
+                    "ecmColumnName": "Document Date",
+                    "ecmColumnId": "DocumentDate",
+                    "type": "DateTime",
+                    "localeStrings": null
+                  },
+                  {
+                    "ecmColumnName": "Document Type",
+                    "ecmColumnId": "DocumentTypeName",
+                    "type": "String",
+                    "localeStrings": null
+                  },
+                  {
+                    "ecmColumnName": "hfs_sObject_Id",
+                    "ecmColumnId": "223",
+                    "type": "String",
+                    "localeStrings": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "endUserGroupConfig": [
+        {
+          "id": "",
+          "name": "Salesforce Solution Administrators",
+          "role": "adminUser"
+        },
+        {
+          "id": "",
+          "name": "Salesforce Content Users",
+          "role": "contentUser"
+        }
+      ]
+    },
+    "configVersion": "1"
+  },
+  "total": 1,
+  "error": null,
+  "resolvedContext": {
+    "systemFriendlyName": "OnBase9714_Integrations_Agent",
+    "systemConfigId": "0c5afb8b-3025-48ff-a380-4531bce1b22e",
+    "systemType": "OnBase",
+    "lobName": "hfs"
+  }
+}

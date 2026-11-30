@@ -1,0 +1,156 @@
+// Shared layout for the admin views (profile list + wizard). Included through each component's styleUrls.
+:host {
+  display: block;
+  height: 100%;
+}
+
+.adm {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+}
+
+.adm__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 10px 6px;
+  background: var(--mat-sys-surface);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.adm__titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.adm__title {
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+  color: var(--mat-sys-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm__tag {
+  font: var(--mat-sys-label-small);
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.adm__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 14px 22px;
+}
+
+.adm__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--mat-sys-surface);
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.adm__footerState {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.adm__footerActions {
+  display: flex;
+  gap: 8px;
+}
+
+.adm__eyebrow {
+  margin: 0 0 4px;
+  font: var(--mat-sys-label-small);
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+}
+
+.adm__heading {
+  margin: 0 0 4px;
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-on-surface);
+}
+
+.adm__subtitle {
+  margin: 0 0 14px;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.adm__card {
+  padding: 14px;
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+}
+
+.adm__alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: var(--mat-sys-corner-small);
+  font: var(--mat-sys-body-small);
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  ul {
+    margin: 0;
+    padding-inline-start: 18px;
+  }
+}
+
+.adm__alert--error {
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.adm__alert--info {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.adm__alertBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.adm__ghost {
+  border-radius: var(--mat-sys-corner-medium);
+  background: var(--mat-sys-surface-container-highest);
+  animation: adm-pulse 1.4s ease-in-out infinite;
+}
+
+.adm__ghostLine {
+  height: 12px;
+  margin: 6px 0;
+  border-radius: var(--mat-sys-corner-extra-small);
+  background: var(--mat-sys-surface-container-highest);
+  animation: adm-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes adm-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}

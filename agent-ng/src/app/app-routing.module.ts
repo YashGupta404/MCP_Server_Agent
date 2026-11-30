@@ -7,6 +7,7 @@ const routes: Routes = [
   { path: 'sign-in', loadChildren: () => import('./views/sign-in/sign-in.module').then((m) => m.SignInModule) },
   { path: 'systems', loadChildren: () => import('./views/ecm-picker/ecm-picker.module').then((m) => m.EcmPickerModule) },
   { path: 'documents', loadChildren: () => import('./views/documents/documents.module').then((m) => m.DocumentsModule) },
+  { path: 'admin', loadChildren: () => import('./views/admin/admin.module').then((m) => m.AdminModule) },
   { path: '**', redirectTo: 'sign-in' },
 ];
 

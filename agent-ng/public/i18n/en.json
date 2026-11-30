@@ -22,12 +22,24 @@
   },
   "ecm": {
     "title": "Choose your content system",
-    "subtitle": "Select the content system to connect to for this session",
+    "profileSubtitle": "Content systems your admin set up for {{profile}}",
     "default": "default",
     "connecting": "Connecting\u2026",
     "loadError": "Could not load content systems.",
     "connectError": "Could not connect to that system.",
-    "close": "Close"
+    "noSystems": "None of the content systems in this integration profile are available. Ask your admin to update the profile.",
+    "missing": "Not available right now: {{systems}}",
+    "close": "Close",
+    "gate": {
+      "checking": "Checking the integration profile for this page\u2026",
+      "title": "No integration profile found",
+      "body": "There is no integration profile for {{host}}. If one has not been created yet, contact your admin.",
+      "retry": "Check again"
+    },
+    "noPage": {
+      "title": "Open your business app",
+      "body": "Open a page of your business app in this tab, then select Check again."
+    }
   },
   "documents": {
     "refresh": "Refresh documents",
@@ -58,7 +70,7 @@
     "loading": "Loading documents\u2026",
     "detecting": "Detecting record\u2026",
     "empty": {
-      "noRecord": "Open a Salesforce, ServiceNow or Workday record in this tab, then select refresh.",
+      "noRecord": "No record selected. Choose one in the record section above.",
       "noContent": "No content linked to this record yet."
     },
     "pager": {
@@ -87,6 +99,113 @@
       "pick": "{{count}} workers matched \u201c{{query}}\u201d \u2014 pick one:",
       "failed": "Worker lookup failed: {{detail}}"
     }
+  },
+  "record": {
+    "detecting": "AI is finding the record on this page\u2026",
+    "ai": "AI {{value}}%",
+    "manual": "Set by you",
+    "edit": "Change record",
+    "object": "Business object",
+    "objectRequired": "Choose a business object.",
+    "id": "Record ID",
+    "idHint": "The ID of the record in the app, for example from its URL.",
+    "idRequired": "Enter the record ID.",
+    "detectAgain": "Detect again",
+    "cancel": "Cancel",
+    "use": "Use this record",
+    "noObjects": "This integration profile has no business objects. Contact your admin.",
+    "notice": {
+      "low": "AI isn't sure about this record ({{value}}%). Check it and change it if it's wrong.",
+      "notInProfile": "{{type}} isn't set up in the integration profile. Contact your admin to add it, or choose a business object and enter its record ID.",
+      "notFound": "No record found on this page. Choose a business object and enter its record ID.",
+      "error": "AI could not find the record ({{detail}}). Choose a business object and enter its record ID."
+    }
+  },
+  "queue": {
+    "tab": "Upload",
+    "title": "Upload to this {{type}}",
+    "subtitle": "AI reads each file, picks its document type and fills its keywords. Check the values, then upload.",
+    "noRecord": "Open a record, or choose one above, to upload documents to it.",
+    "drop": "Drop files here or",
+    "browse": "Select files",
+    "select": "Select {{name}} for upload",
+    "keywords": "Keywords for {{name}}",
+    "keywordsHint": "Lowest AI keyword confidence: {{score}}",
+    "keywordsHintLow": "Lowest AI keyword confidence: {{score}}. {{count}} below 85%.",
+    "review": "Review {{name}}",
+    "reviewHint": "Check the document and its keyword values",
+    "retry": "Read the file again",
+    "remove": "Remove {{name}}",
+    "dismiss": "Dismiss {{name}}",
+    "clearUploaded": "Clear uploaded",
+    "uploadSelected": "Upload selected",
+    "uploadAll": "Upload all",
+    "uploaded": "{{count}} document(s) uploaded.",
+    "uploadFailed": "{{count}} upload(s) failed. Check the files marked in red.",
+    "ok": "OK",
+    "status": {
+      "queued": "Waiting to read",
+      "reading": "Reading document\u2026",
+      "ready": "Ready to upload",
+      "low": "Low confidence",
+      "check": "Check keyword values",
+      "reviewed": "Reviewed",
+      "uploading": "Uploading\u2026",
+      "uploaded": "Uploaded",
+      "uploadFailed": "Upload failed",
+      "readFailed": "Couldn't read this file"
+    },
+    "type": {
+      "label": "Document type",
+      "identifying": "Identifying document type\u2026",
+      "none": "Select a document type",
+      "confidence": "AI {{value}}% sure",
+      "rerun": "Filling keywords for this type\u2026"
+    },
+    "source": {
+      "document": "Document",
+      "manual": "Manual"
+    },
+    "keyword": {
+      "fromDocument": "{{value}}% confidence \u00b7 Document",
+      "fromPage": "{{value}}% confidence \u00b7 {{lob}} page",
+      "record": "From the {{lob}} record",
+      "edited": "Edited by you",
+      "notFound": "No value found. Enter it yourself.",
+      "manual": "Enter a value"
+    },
+    "errors": {
+      "type": "Select a document type.",
+      "required": "Enter a value. This keyword is required.",
+      "number": "This keyword takes numbers only. Enter a number, such as 12480.00, or clear the value.",
+      "date": "Use the format YYYY-MM-DD."
+    }
+  },
+  "review": {
+    "eyebrow": "HUMAN REVIEW",
+    "description": "Select a keyword to highlight where its value came from. Edit any value as you review.",
+    "close": "Close review",
+    "viewer": "Document viewer",
+    "form": "Keyword values",
+    "pages": "{{count}} page(s)",
+    "highlights": "Highlights",
+    "loading": "Loading the document\u2026",
+    "noPreview": {
+      "title": "Preview isn't available",
+      "body": "You can still check and edit the keyword values."
+    },
+    "note": {
+      "select": "Select a keyword to see where its value came from.",
+      "document": "{{name}} \u00b7 Page {{page}} \u00b7 Original: {{evidence}}",
+      "documentEdited": "{{name}} \u00b7 Page {{page}} \u00b7 Original: {{evidence}} \u00b7 Edited by you",
+      "notLocated": "{{name}}: this value wasn't found in the document text. Check it.",
+      "page": "{{name}} comes from the {{lob}} page.",
+      "record": "{{name}} is the {{lob}} record's ID.",
+      "manual": "{{name}} is entered by you and has no document location.",
+      "empty": "{{name}} has no value yet."
+    },
+    "reviewed": "Reviewed",
+    "done": "Mark as reviewed"
   },
   "viewer": {
     "back": "Back",
@@ -165,5 +284,309 @@
     "uploadedManyToRecord": "{{count}} files uploaded to {{target}}",
     "deleted": "\u201c{{name}}\u201d deleted",
     "deleteError": "Could not delete this document."
+  },
+  "admin": {
+    "open": "Integration profiles",
+    "tag": "ADMIN",
+    "back": "Back",
+    "close": "Close",
+    "lob": {
+      "salesforce": "Salesforce",
+      "servicenow": "ServiceNow",
+      "workday": "Workday"
+    },
+    "profiles": {
+      "title": "Integration profiles",
+      "subtitle": "Each profile connects one app tenant to your content systems.",
+      "new": "New profile",
+      "loadError": "Could not load integration profiles.",
+      "retry": "Retry",
+      "empty": {
+        "title": "No integration profiles yet",
+        "body": "Create a profile so users can work with content in this app."
+      },
+      "systems": "Content systems",
+      "defaultSystem": "default",
+      "objects": "Business objects",
+      "updated": "Updated",
+      "edit": "Edit",
+      "delete": "Delete",
+      "status": {
+        "applied": "Applied",
+        "failed": "Apply failed",
+        "notApplied": "Not applied"
+      },
+      "deleteDialog": {
+        "title": "Delete profile?",
+        "body": "\u201c{{name}}\u201d will be removed. Solution configurations already written to the content systems stay as they are.",
+        "cancel": "Cancel",
+        "confirm": "Delete profile",
+        "deleting": "Deleting\u2026"
+      },
+      "deleted": "\u201c{{name}}\u201d deleted",
+      "deleteError": "Could not delete this profile."
+    },
+    "wizard": {
+      "newTitle": "New integration profile",
+      "editTitle": "Edit integration profile",
+      "hint": "Make the key choices. AI prepares the configuration.",
+      "loadError": "Could not load this profile.",
+      "steps": {
+        "label": "Integration profile steps",
+        "systems": "Content systems",
+        "objects": "Business objects",
+        "review": "Review & save"
+      },
+      "stepOf": "Step {{current}} of {{total}}",
+      "back": "Back",
+      "cancel": "Cancel",
+      "next": "Next",
+      "prepare": "Prepare with AI",
+      "save": "Save profile",
+      "saving": "Saving…",
+      "saveNote": "Saving writes the configuration to the selected content systems.",
+      "unsaved": "Unsaved changes",
+      "discard": {
+        "title": "Discard your changes?",
+        "body": "This integration profile is not saved yet. If you leave now, your changes are lost.",
+        "keep": "Keep editing",
+        "confirm": "Discard changes"
+      },
+      "tenant": {
+        "title": "App tenant",
+        "identifying": "AI is identifying the app tenant from the current tab…",
+        "identified": "AI identified the {{lob}} tenant",
+        "confidence": "{{value}}% confidence",
+        "low": "Low confidence. Open a page of your app in this tab, then select Identify again.",
+        "noPage": "Open a page of your app in this tab, then select Identify again.",
+        "error": "Could not identify the app tenant.",
+        "again": "Identify again",
+        "toast": "Tenant identified: {{host}}"
+      },
+      "systems": {
+        "eyebrow": "CONNECT YOUR CONTENT",
+        "title": "Choose content systems",
+        "subtitle": "Select the systems your users can use, then choose a default.",
+        "default": "Default",
+        "setDefault": "Set as default",
+        "note": "AI creates a separate solution configuration for every selected system.",
+        "required": "Select at least one content system.",
+        "defaultRequired": "Choose a default content system.",
+        "empty": "No content systems are available."
+      },
+      "objects": {
+        "eyebrow": "CHOOSE YOUR BUSINESS CONTEXT",
+        "title": "Which business objects do you work with?",
+        "subtitle": "Choose the objects you want to connect to your content.",
+        "selected": "{{count}} selected",
+        "suggested": "Suggested",
+        "more": "More business objects",
+        "add": "Add business object",
+        "remove": "Remove {{name}}",
+        "custom": "Custom",
+        "unknownLob": "There are no built-in objects for {{lob}}. Add the objects your users work with.",
+        "noTenant": "The app tenant is not identified yet. Add business objects yourself, or go back and identify the tenant.",
+        "required": "Select at least one business object.",
+        "ai": "On the next step, AI selects document types and queries, and assigns a source to every keyword."
+      },
+      "custom": {
+        "title": "Add business object",
+        "label": "Display name",
+        "labelHint": "The name admins see, for example Insurance claim.",
+        "value": "API name",
+        "valueHint": "The object's API name in the app, for example insurance_claim__c. Saved in lowercase.",
+        "required": "Enter a value.",
+        "pattern": "Use letters, numbers and underscores, and start with a letter.",
+        "duplicate": "This business object is already in the list.",
+        "cancel": "Cancel",
+        "add": "Add business object"
+      }
+    },
+    "prepare": {
+      "title": "AI is preparing your integration",
+      "doneTitle": "Your configuration is ready",
+      "subtitle": "Selecting document types, keyword sources and view queries for {{objects}}.",
+      "elapsed": "{{seconds}} seconds",
+      "connecting": "Connecting to your content systems…",
+      "ready": "Configuration ready in {{seconds}}s",
+      "failed": "AI could not prepare the configuration.",
+      "failedTitle": "Preparation stopped",
+      "retry": "Try again",
+      "catalog": {
+        "start": "Reading document types and queries from {{system}}",
+        "done": "Read {{count}} document types from {{system}}",
+        "warn": "Read the catalog of {{system}}",
+        "error": "Could not read {{system}}: {{detail}}"
+      },
+      "match": {
+        "start": "Finding document types for {{object}}",
+        "done": "{{object}}: {{name}}",
+        "warn": "No document type in {{system}} fits {{object}}",
+        "error": "Could not match document types for {{object}}: {{detail}}"
+      },
+      "import": {
+        "start": "Choosing keyword sources for {{doc}}",
+        "done": "Mapped {{count}} keywords for {{doc}}",
+        "warn": "Mapped {{doc}}, but no keyword stores the {{object}} ID",
+        "error": "Could not map keywords for {{doc}}: {{detail}}"
+      },
+      "view": {
+        "start": "Choosing a view query for {{doc}}",
+        "done": "{{doc}} uses the query {{name}}",
+        "warn": "No saved query filters {{doc}} by the {{object}} ID",
+        "error": "Could not choose a query for {{doc}}: {{detail}}"
+      }
+    },
+    "review": {
+      "eyebrow": "YOUR CONFIGURATION IS PREPARED",
+      "titlePending": "A few suggestions need your review",
+      "titleReady": "Ready to save your integration",
+      "needReview": "{{count}} to review",
+      "complete": "AI setup complete",
+      "metrics": {
+        "solutions": "Solution configurations",
+        "mappings": "Document type mappings",
+        "queries": "View queries selected"
+      },
+      "requiredTitle": "Review required before saving",
+      "requiredBody": "{{sections}}: confidence is below {{threshold}}%. Open each one and mark it as reviewed.",
+      "reviewNow": "Review now",
+      "readyBody": "All suggestions meet the confidence threshold.",
+      "inspect": "Show all sections",
+      "confidence": "{{value}}%",
+      "status": {
+        "reviewed": "Reviewed",
+        "required": "Review required",
+        "auto": "Auto-configured"
+      },
+      "footer": {
+        "reviewed": "You reviewed this section.",
+        "required": "Check these suggestions, then mark the section as reviewed.",
+        "optional": "Review is optional for this section."
+      },
+      "reviewed": "Reviewed",
+      "markReviewed": "Mark as reviewed",
+      "change": "Change",
+      "sections": {
+        "tenant": {
+          "title": "Tenant identification",
+          "summary": "Identified {{host}}. The hostname alone identifies this {{lob}} tenant.",
+          "summaryParams": "Identified {{host}} with extra URL parameters."
+        },
+        "systems": {
+          "title": "Content systems",
+          "summary": "{{count}} selected. {{default}} is the default."
+        },
+        "objects": {
+          "title": "Business objects",
+          "summary": "Your selection: {{names}}."
+        },
+        "import": {
+          "title": "Import configuration",
+          "summary": "{{docs}} document type mappings with {{keywords}} keyword sources across {{systems}} systems."
+        },
+        "view": {
+          "title": "View configuration",
+          "summary": "{{withQuery}} of {{docs}} document types have a saved query filtered by the record ID."
+        }
+      },
+      "tenant": {
+        "captured": "Captured from the {{lob}} page in this tab.",
+        "identify": "Identify with AI",
+        "identifying": "Identifying…",
+        "name": "Profile name",
+        "nameRequired": "Enter a profile name.",
+        "host": "Hostname",
+        "hostHint": "Without https:// or a path, for example acme.my.salesforce.com.",
+        "hostRequired": "Enter the hostname.",
+        "hostPattern": "Enter a valid hostname, without https:// or a path.",
+        "path": "Path parameter (optional)",
+        "query": "Query parameter (optional)",
+        "optionalHint": "Fill these only when several tenants share the same hostname."
+      },
+      "pair": {
+        "system": "Content system",
+        "object": "Business object",
+        "single": "{{object}} in {{system}}"
+      },
+      "import": {
+        "suggest": "Suggest sources",
+        "suggesting": "Suggesting…",
+        "suggested": "Keyword sources updated for {{count}} document types.",
+        "add": "Add document type",
+        "empty": "No document type for {{object}} in {{system}} yet. Select Add document type.",
+        "aiSuggested": "AI suggested",
+        "addedByYou": "Added by you",
+        "keywords": "{{count}} keywords",
+        "remove": "Remove {{name}}",
+        "removed": "{{name}} removed. Its query is no longer used.",
+        "recordId": "Record ID",
+        "sourceFor": "Source for {{name}}",
+        "fieldPlaceholder": "App field",
+        "fieldFor": "{{lob}} field for {{name}}",
+        "source": {
+          "lob": "From the {{lob}} record",
+          "document": "From the document",
+          "manual": "Entered by the user"
+        }
+      },
+      "view": {
+        "suggest": "Suggest queries",
+        "suggesting": "Suggesting…",
+        "suggested": "Queries selected for {{count}} document types.",
+        "empty": "Add document types in Import configuration first.",
+        "query": "View query",
+        "none": "No query",
+        "noQuery": "Documents of this type won't be listed.",
+        "filteredBy": "Filtered by {{keyword}}.",
+        "noFilter": "This query has no input for {{keyword}}, so it can't filter by the record.",
+        "recordId": "the record ID"
+      },
+      "add": {
+        "title": "Add document types",
+        "body": "Choose document types for {{object}} in {{system}}.",
+        "search": "Search document types",
+        "none": "No more document types to add.",
+        "note": "AI suggests keyword sources and a view query for each one.",
+        "cancel": "Cancel",
+        "confirm": "Add {{count}}",
+        "added": "{{count}} document types added and mapped by AI."
+      },
+      "notes": {
+        "noDocs": "No document type for {{object}} in {{system}} yet.",
+        "noRecord": "{{doc}} has no keyword that stores the {{object}} ID, so uploads can't be linked.",
+        "noQuery": "{{doc}} has no view query, so its documents won't be listed."
+      },
+      "suggestError": "AI could not update the suggestions."
+    },
+    "save": {
+      "title": "Saving your integration profile",
+      "body": "Writing the configuration to {{systems}}. A backup of the current configuration is kept.",
+      "done": "“{{name}}” saved and applied to {{count}} content systems.",
+      "partial": "Saved, but {{failed}} of {{total}} content systems could not be updated.",
+      "error": "Could not save the integration profile.",
+      "missingDocs": "Add a document type for {{object}} in {{system}}.",
+      "reviewRequired": "Review {{section}} ({{value}}% confidence) and mark it as reviewed."
+    },
+    "catalog": {
+      "salesforce": {
+        "account": { "label": "Account", "description": "Customers and partner companies" },
+        "contact": { "label": "Contact", "description": "People linked to accounts" },
+        "opportunity": { "label": "Opportunity", "description": "Deals and sales contracts" },
+        "case": { "label": "Case", "description": "Customer issues and service requests" },
+        "lead": { "label": "Lead", "description": "Prospects before they convert" },
+        "campaign": { "label": "Campaign", "description": "Marketing campaigns" },
+        "contract": { "label": "Contract", "description": "Agreements with accounts" }
+      },
+      "servicenow": {
+        "incident": { "label": "Incident", "description": "Service outages and disruptions" },
+        "change_request": { "label": "Change request", "description": "Planned changes to services" },
+        "problem": { "label": "Problem", "description": "Root causes of incidents" },
+        "sc_req_item": { "label": "Requested item", "description": "Items ordered from the service catalog" }
+      },
+      "workday": {
+        "employee": { "label": "Employee", "description": "Worker records and employee files" }
+      }
+    }
   }
 }
