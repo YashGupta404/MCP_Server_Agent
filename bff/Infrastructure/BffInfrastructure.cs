@@ -56,11 +56,20 @@ sealed class SessionStore
             RefreshToken = token.refresh_token,
             // 60s safety buffer so we refresh slightly early.
             ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(Math.Max(0, token.expires_in - 60)),
+            // A token refresh keeps the content system the user picked.
+            ActiveSystem = _sessions.TryGetValue(id, out var previous) ? previous.ActiveSystem : null,
         };
         _sessions[id] = session;
         LastSessionId = id;
         Persist();
         return session;
+    }
+
+    public void SetActiveSystem(string id, string system)
+    {
+        if (!_sessions.TryGetValue(id, out var session)) return;
+        session.ActiveSystem = system;
+        Persist();
     }
 
     public bool TryGet(string id, out UserSession? session) => _sessions.TryGetValue(id, out session);
@@ -94,6 +103,8 @@ sealed class UserSession
     public string AccessToken { get; set; } = "";
     public string? RefreshToken { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
+    // The content system (systemFriendlyName) this user picked; sent to the MCP on each of their calls.
+    public string? ActiveSystem { get; set; }
 }
 
 // Small thread-safe cache for the Workday access token so we don't re-auth on every lookup.

@@ -2,13 +2,14 @@ param(
   [Parameter(Mandatory=$true)][string]$Tool,
   [string]$ArgsJson = "{}",
   # Optional: run this call against another system config without switching the MCP's active one.
-  [string]$System = ""
+  [string]$System = "",
+  # Optional: e.g. https://oifsdev.hyland.com/hix/mcp to go through the hosted gateway.
+  [string]$Endpoint = "http://localhost:5200/mcp"
 )
 
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Net.Http
 
-$endpoint = "http://localhost:5200/mcp"
 $apiKey = $env:MCP_API_KEY
 if (-not $apiKey) { throw "MCP_API_KEY not set. Run:  . `"$PSScriptRoot\load-mcp-key.ps1`"  first (loads it from dotnet user-secrets)." }
 

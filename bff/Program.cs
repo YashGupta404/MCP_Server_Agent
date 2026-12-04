@@ -23,9 +23,10 @@ using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Fixed HTTPS port so the redirect URI is stable. Uses the ASP.NET dev cert
-// (run once:  dotnet dev-certs https --trust).
-builder.WebHost.UseUrls("https://localhost:5010");
+// Default: fixed HTTPS port with the ASP.NET dev cert (run once: dotnet dev-certs https --trust).
+// Behind the IIS gateway on the VM, set ASPNETCORE_URLS=http://localhost:5010 instead.
+if (string.IsNullOrEmpty(builder.Configuration["urls"]))
+    builder.WebHost.UseUrls("https://localhost:5010");
 
 // Allow larger request bodies so base64-encoded file attachments (uploads from the plugin) fit.
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 64L * 1024 * 1024);
@@ -50,10 +51,12 @@ builder.Services.AddDataProtection();
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<SessionStore>();
 
-// The extension origin is chrome-extension://<id>. We don't use cookies (only a custom
-// header), so a permissive dev CORS policy is fine.
+// Only extension pages (the side panel) may call the BFF from a browser; ordinary web pages are refused.
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
-    .SetIsOriginAllowed(_ => true)
+    .SetIsOriginAllowed(origin =>
+        origin.StartsWith("chrome-extension://", StringComparison.OrdinalIgnoreCase)
+        || origin.StartsWith("extension://", StringComparison.OrdinalIgnoreCase)
+        || origin.StartsWith("moz-extension://", StringComparison.OrdinalIgnoreCase))
     .AllowAnyHeader()
     .AllowAnyMethod()));
 
@@ -99,6 +102,15 @@ var workdayTokens = new WorkdayTokenCache();
 // Caches the signed-in user's resolved Workday identity (the MCP is a single signed-in user, so process-wide).
 object? selfWorkerIdentity = null;
 var log = app.Logger;
+
+// Each user works in the content system they picked: every MCP call of their requests carries it.
+app.Use(async (ctx, next) =>
+{
+    var sid = ctx.Request.Headers["X-BFF-Session"].ToString();
+    if (sid.Length > 0 && sessions.TryGet(sid, out var s) && !string.IsNullOrEmpty(s!.ActiveSystem))
+        McpJsonRpc.SystemOverride.Value = s.ActiveSystem;
+    await next();
+});
 
 // Returns the friendlyName of the ECM system the MCP is currently pointed at ("" if none). Used by the
 // system-config endpoints; document listing/upload are backend-agnostic and don't branch on it.
@@ -1471,7 +1483,7 @@ app.MapPost("/api/query-execute", async (HttpContext ctx, QueryExecuteRequest re
 app.MapGet("/api/system-configs", async (HttpContext ctx) =>
 {
     var sessionId = ctx.Request.Headers["X-BFF-Session"].ToString();
-    if (string.IsNullOrEmpty(sessionId) || !sessions.TryGet(sessionId, out _))
+    if (string.IsNullOrEmpty(sessionId) || !sessions.TryGet(sessionId, out var session))
         return Results.Json(new { error = "not_authenticated" }, statusCode: 401);
 
     if (string.IsNullOrWhiteSpace(mcp.BaseUrl) || string.IsNullOrWhiteSpace(mcp.ApiKey))
@@ -1481,7 +1493,8 @@ app.MapGet("/api/system-configs", async (HttpContext ctx) =>
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var text = await McpJsonRpc.CallToolAsync(httpFactory, mcp, "list_system_configurations", new { }, log, cts.Token);
-        var active = await ActiveSystemFriendlyNameAsync(cts.Token);
+        // Only the system this user picked counts as active, so a new session always selects one.
+        var active = session!.ActiveSystem ?? "";
         var configs = McpJsonRpc.ParseSystemConfigs(text, active);
         return Results.Json(new { configs, active, raw = text });
     }
@@ -1509,6 +1522,9 @@ app.MapPost("/api/system-config", async (HttpContext ctx, SystemConfigRequest re
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var text = await McpJsonRpc.CallToolAsync(httpFactory, mcp, "set_active_system_configuration",
             new { friendlyName = req.FriendlyName }, log, cts.Token);
+        // The MCP's shared system follows the latest pick (Agent Builder chat uses it); this user's calls use theirs.
+        sessions.SetActiveSystem(sessionId, req.FriendlyName.Trim());
+        McpJsonRpc.SystemOverride.Value = req.FriendlyName.Trim();
         var active = await ActiveSystemFriendlyNameAsync(cts.Token);
         log.LogInformation("/api/system-config: active system set to '{Active}'", active);
         return Results.Json(new { active, raw = text });
