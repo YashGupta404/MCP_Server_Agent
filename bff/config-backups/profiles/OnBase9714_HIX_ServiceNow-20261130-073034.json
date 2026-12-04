@@ -1,0 +1,81 @@
+{
+  "data": {
+    "configurations": {
+      "operationConfig": {
+        "query": {
+          "pageSize": 200,
+          "maxResults": null
+        },
+        "capture": {
+          "fileSizeLimit": 2000,
+          "fileTypesAllowed": [
+            "bmp",
+            "jpg",
+            "png",
+            "pdf",
+            "tiff",
+            "docx",
+            "pptx",
+            "xlsx",
+            "txt",
+            "json",
+            "mp4",
+            "mp3"
+          ]
+        },
+        "rendition": {
+          "ecmRenditions": [
+            {
+              "ecmRenditionType": "preview",
+              "ecmRenditionId": "imagePreview",
+              "enabled": false
+            },
+            {
+              "ecmRenditionType": "thumbnail",
+              "ecmRenditionId": "smallThumbnail",
+              "enabled": false
+            }
+          ]
+        },
+        "viewer": null
+      },
+      "businessObjectConfig": {
+        "contextParams": {
+          "boContext": {
+            "boProp": "Id",
+            "ecmProp": "hfs_sObject_Id",
+            "ecmPropId": "hfs_sObject_Id"
+          },
+          "boUser": {
+            "boProp": "CreatedById",
+            "ecmProp": "hfs_sObject_owner",
+            "ecmPropId": "hfs_sObject_owner"
+          }
+        },
+        "additionalConfig": null,
+        "queryConfig": null
+      },
+      "endUserGroupConfig": [
+        {
+          "id": "",
+          "name": "Salesforce Solution Administrators",
+          "role": "adminUser"
+        },
+        {
+          "id": "",
+          "name": "Salesforce Content Users",
+          "role": "contentUser"
+        }
+      ]
+    },
+    "configVersion": "1"
+  },
+  "total": 1,
+  "error": null,
+  "resolvedContext": {
+    "systemFriendlyName": "OnBase9714_HIX_ServiceNow",
+    "systemConfigId": "d9c11e4b-7e58-4066-a2af-949aa236a13a",
+    "systemType": "OnBase",
+    "lobName": "hfs"
+  }
+}

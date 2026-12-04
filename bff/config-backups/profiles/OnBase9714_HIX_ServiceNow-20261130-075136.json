@@ -1,0 +1,219 @@
+{
+  "data": {
+    "configurations": {
+      "operationConfig": {
+        "query": {
+          "pageSize": 200,
+          "maxResults": null
+        },
+        "capture": {
+          "fileSizeLimit": 2000,
+          "fileTypesAllowed": [
+            "bmp",
+            "jpg",
+            "png",
+            "pdf",
+            "tiff",
+            "docx",
+            "pptx",
+            "xlsx",
+            "txt",
+            "json",
+            "mp4",
+            "mp3"
+          ]
+        },
+        "rendition": {
+          "ecmRenditions": [
+            {
+              "ecmRenditionType": "preview",
+              "ecmRenditionId": "imagePreview",
+              "enabled": false
+            },
+            {
+              "ecmRenditionType": "thumbnail",
+              "ecmRenditionId": "smallThumbnail",
+              "enabled": false
+            }
+          ]
+        },
+        "viewer": null
+      },
+      "businessObjectConfig": {
+        "contextParams": {
+          "boContext": {
+            "boProp": "number",
+            "ecmProp": "Change Request Number",
+            "ecmPropId": "321"
+          },
+          "boUser": {
+            "boProp": "CreatedById",
+            "ecmProp": "hfs_sObject_owner",
+            "ecmPropId": "hfs_sObject_owner"
+          }
+        },
+        "additionalConfig": [
+          {
+            "busObject": "change_request",
+            "ecmContentTypeName": "ChangeRequests",
+            "ecmContentTypeId": "228",
+            "ecmContentTypeGroupId": "125",
+            "contextParams": [],
+            "ecmMetadataFieldLabels": [
+              {
+                "ecmColumnName": "Change Request Number",
+                "ecmColumnId": "321",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Change Request Number",
+                    "description": "Default label for 321"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Change Request Priority",
+                "ecmColumnId": "322",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Change Request Priority",
+                    "description": "Default label for 322"
+                  }
+                ]
+              },
+              {
+                "ecmColumnName": "Change Request Short Description",
+                "ecmColumnId": "326",
+                "localeStrings": [
+                  {
+                    "culture": "en_US",
+                    "name": "Change Request Short Description",
+                    "description": "Default label for 326"
+                  }
+                ]
+              }
+            ],
+            "displayColumns": {
+              "ecmColumnSets": [
+                {
+                  "formFactorId": "desktop",
+                  "columns": [
+                    "321",
+                    "322",
+                    "326"
+                  ]
+                }
+              ],
+              "defaultFormFactor": "desktop"
+            },
+            "metadataFieldImportMappings": [
+              {
+                "ecmFieldName": "321",
+                "inputSource": "1",
+                "value": {
+                  "value": "number",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "322",
+                "inputSource": "1",
+                "value": {
+                  "value": "priority",
+                  "type": "String",
+                  "format": ""
+                }
+              },
+              {
+                "ecmFieldName": "326",
+                "inputSource": "1",
+                "value": {
+                  "value": "short_description",
+                  "type": "String",
+                  "format": ""
+                }
+              }
+            ],
+            "defaultListQuery": {
+              "name": "Docs by Change Request Number",
+              "id": "122",
+              "type": "PreConfigured",
+              "default": true
+            }
+          }
+        ],
+        "queryConfig": [
+          {
+            "busObject": "change_request",
+            "queries": [
+              {
+                "name": "Docs by Change Request Number",
+                "id": "122",
+                "label": null,
+                "description": null,
+                "type": "PreConfigured",
+                "default": true,
+                "filterClauses": [
+                  {
+                    "ecmFieldName": "Change Request Number",
+                    "ecmFieldId": "321",
+                    "inputSource": "1",
+                    "value": {
+                      "value": "",
+                      "type": "String",
+                      "format": ""
+                    },
+                    "editable": false,
+                    "operator": "EqualsCaseInsensitive"
+                  }
+                ],
+                "displayColumns": {
+                  "ecmColumnSets": [
+                    {
+                      "formFactorId": "desktop",
+                      "columns": [
+                        "DocumentName"
+                      ]
+                    }
+                  ],
+                  "defaultFormFactor": "desktop"
+                },
+                "displayColumnConfig": [
+                  {
+                    "ecmColumnName": "Document Name",
+                    "ecmColumnId": "DocumentName",
+                    "type": "String",
+                    "localeStrings": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "endUserGroupConfig": [
+        {
+          "id": "",
+          "name": "Salesforce Solution Administrators",
+          "role": "adminUser"
+        },
+        {
+          "id": "",
+          "name": "Salesforce Content Users",
+          "role": "contentUser"
+        }
+      ]
+    },
+    "configVersion": "1"
+  },
+  "total": 1,
+  "error": null,
+  "resolvedContext": {
+    "systemFriendlyName": "OnBase9714_HIX_ServiceNow",
+    "systemConfigId": "d9c11e4b-7e58-4066-a2af-949aa236a13a",
+    "systemType": "OnBase",
+    "lobName": "hfs"
+  }
+}

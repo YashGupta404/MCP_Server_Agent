@@ -1,6 +1,8 @@
 param(
   [Parameter(Mandatory=$true)][string]$Tool,
-  [string]$ArgsJson = "{}"
+  [string]$ArgsJson = "{}",
+  # Optional: run this call against another system config without switching the MCP's active one.
+  [string]$System = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,6 +22,7 @@ function Send-Rpc([string]$json, [string]$sessionId, [string]$protocol) {
   $req.Headers.TryAddWithoutValidation("Accept", "application/json, text/event-stream") | Out-Null
   if ($sessionId) { $req.Headers.TryAddWithoutValidation("Mcp-Session-Id", $sessionId) | Out-Null }
   if ($protocol) { $req.Headers.TryAddWithoutValidation("MCP-Protocol-Version", $protocol) | Out-Null }
+  if ($System) { $req.Headers.TryAddWithoutValidation("X-Uceb-System", $System) | Out-Null }
   $req.Content = New-Object System.Net.Http.StringContent($json, [System.Text.Encoding]::UTF8, "application/json")
   $resp = $client.SendAsync($req).GetAwaiter().GetResult()
   $sid = $null

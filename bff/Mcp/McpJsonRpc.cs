@@ -8,6 +8,9 @@ using System.Text.Json;
 // server returns, and handles both JSON and text/event-stream (SSE) responses.
 static class McpJsonRpc
 {
+    // ECM system for MCP calls in the current async flow, sent as X-Uceb-System; null = the MCP's active system.
+    public static readonly AsyncLocal<string?> SystemOverride = new();
+
     public static async Task<string> CallToolAsync(
         IHttpClientFactory httpFactory, McpOptions mcp, string toolName, object arguments,
         ILogger log, CancellationToken ct)
@@ -524,6 +527,8 @@ static class McpJsonRpc
             req.Headers.TryAddWithoutValidation("Mcp-Session-Id", sessionId);
         if (!string.IsNullOrEmpty(protocolVersion))
             req.Headers.TryAddWithoutValidation("MCP-Protocol-Version", protocolVersion);
+        if (!string.IsNullOrEmpty(SystemOverride.Value))
+            req.Headers.TryAddWithoutValidation("X-Uceb-System", SystemOverride.Value);
     }
 
     // Parses one JSON-RPC message; returns its cloned "result" when the id matches (and throws on error).

@@ -64,20 +64,69 @@ Total admin wait on the config screen: about 15 s with a warm catalog (under the
 1. **Keyword types** (Keywords > Keyword Types). Use clear names; the agents match on names.
    - ServiceNow: reuse `Change Request Number` (321) and `Change Request Priority` (322); add `Short Description`,
      `Assignment Group`, `Change State`, `Risk Level`, `Planned Start Date` (Date).
-   - Jira: `Issue Key` (record key), `Issue Summary`, `Project Name`, `Issue Type`, `Issue Priority`, `Assignee`,
-     `Fix Version`.
+   - Jira (final, all Alphanumeric): `Issue Key` 40 (record ID, e.g. HIX-12), `Issue Summary` 250, `Issue Type` 40,
+     `Issue Status` 40, `Issue Priority` 40, `Issue Assignee` 100, `Project Name` 100.
    - Shared (reuse if they exist): `Document Reference`, `Document Date` (Date), `Reviewer Notes`.
+   - Text keyword settings (e.g. `Change Request Short Description`): Alphanumeric, Maximum Length 250, Single Table,
+     Mixed Case Values, no data set / drop-down, Usage None, Display / Advanced / Classification all off, AutoFill None;
+     not required on the document type.
 2. **Document type group** (Document > Document Type Groups): ServiceNow uses `ServiceNow2` (125); create `Jira`.
 3. **Document types** (Document > Document Types):
    - `ServiceNow Change Documents` in ServiceNow2 with the ServiceNow + shared keywords.
-   - `Jira Issue Documents` in Jira with the Jira + shared keywords.
+   - `Jira Issues` in Jira with the 7 Jira keywords (settings as ChangeRequests: Default File Format PDF,
+     Default Disk Group = same as 205 Invoices, rest default).
    - User groups / rights: same as `ChangeRequests` (228) so the CFS integration user can see and create them.
-4. **Custom queries** (Custom Queries > Custom Queries, type "Keyword"):
-   - `SN Change Documents by Change Request Number`: doc type `ServiceNow Change Documents`, input keyword
-     `Change Request Number`, display columns document name / date / type + keywords.
-   - `Jira Documents by Issue Key`: doc type `Jira Issue Documents`, input keyword `Issue Key`, same columns.
-   - Assign both to the same user group.
+4. **Custom queries** (Queries > Custom Queries > name > Create -> "Custom Query Options"):
+   - Options (same pattern as 115 Docs by sObjectId, whose only input is the record keyword):
+     By Document Type (Sort / Restrict by Rights off), Keyword Edit Fields ON (select list / value / binary operators
+     off), Text Search / HTML Form off, Minimize Duplicates off, Usage all off, Retrieval = View Documents,
+     Date = No Date (a date option adds a date input). Save.
+   - Then on the Custom Query list: Document Types = the doc type; Keywords = the record keyword only;
+     Display Columns = Document Type, Document Name, Document Date + the keywords; User Groups = same as 115.
+   - ServiceNow: `Docs by Change Request Number` (user's name), doc type ChangeRequests, keyword `Change Request Number`.
+   - Jira: `Docs by Issue Key`, doc type `Jira Issues`, keyword `Issue Key`; columns Document Type, Document Name,
+     Document Date, Issue Key, Issue Summary, Issue Status, Issue Priority.
 5. Import 2–3 sample documents per type (with the record key filled) so the panel shows data.
 6. Then (Copilot): check with `list_document_types` / `list_queries`, create system config `OnBase9714_HIX_Jira`
    (copy of `OnBase9714_Integrations_Agent`; ServiceNow already has `OnBase9714_HIX_ServiceNow`), add it to the MCP
    `CfsIntegrationIds` / `CfsEnvKeyOverrides`, and create the ServiceNow + Jira profiles from the panel.
+
+### Check 1 via UCEB (11:37, integration user, OnBase9714_Integrations_Agent) — new items NOT visible
+- Groups: 117, 118, 119, 111, 125 ServiceNow2, 116, 102 — no Jira group.
+- ServiceNow2 (125): only 228 ChangeRequests with 321 + 322 (no Short Description, no new doc type).
+- Queries: the same 10 as before (111, 110, 115, 102, 109, 112, 118, 120, 121, 119) — no new queries.
+- The Configuration client lists more queries than UCEB returns, so UCEB only sees items assigned to the
+  integration user's group. Fix: User Groups / Rights -> that group (the one with Invoices 205 / Docs by
+  sObjectId 115) -> add the new document types, keyword types and custom queries; then re-check.
+
+### Check 2 (11:40–11:50) — OnBase not answering
+- Every UCEB call to OnBase9714 failed (3 runs, 4 retries each): document types / groups -> 500 "An unexpected
+  error occurred at the broker", queries -> 503 "Request timeout. Job ... still processing". Worked at 11:37,
+  so the OnBase side (app server / broker agent) went down or restarted after the rights changes.
+- 11:48–11:51 re-check: document type list still 500 / 503; even the unchanged query 115 metadata times out
+  (26 s) -> the whole OnBase connection is unhealthy, not the new document types.
+
+### Check 3 (12:34–12:36) — OnBase back; doc types and groups visible, queries still missing
+- 12:14–12:27 still failing (503 / 500 / 504) after the MCA app pool recycle + broker restart; working again at 12:34.
+- Groups (8): new 126 Jira. 125 ServiceNow2 -> 228 ChangeRequests; 126 Jira -> 229 Story.
+- 228 ChangeRequests: 321 Change Request Number, 322 Change Request Priority, 326 Change Request Short Description (new).
+- 229 Story: 324 Story Number, 325 Story Description.
+- Queries: still the same 10 — no ServiceNow or Jira custom query. Create them and add them to the integration
+  user's group rights, then re-check `list_queries`.
+
+### Check 4 (12:54) — new queries visible
+- 122 `Docs by Change Request Number` (input 321 Change Request Number), 123 `Docs by Story ID` (input 324 Story Number).
+- BFF catalog cache of `OnBase9714_HIX_ServiceNow` force-refreshed at 12:57 (`/api/admin/catalog` refresh=true); it had
+  been cached at 12:38, before the queries existed, so the wizard showed no view query (0%).
+
+### ServiceNow upload 3422 (13:23) — fixed
+- Upload of `Change-Request-CHG0040019.pdf` failed: `No matching business object configuration found for change_request`,
+  sent with `systemFriendlyName=OnBase9714_Integrations_Agent` although the panel showed `OnBase9714_HIX_ServiceNow`.
+- Cause: the MCP has one shared active system. The catalog refresh after the profile save switched it to HIX_ServiceNow
+  and back; the panel opened during the refresh, saw HIX_ServiceNow already active and skipped selecting it, then the
+  refresh switched back to Integrations_Agent before the upload.
+- Fix: MCP reads an optional `X-Uceb-System` header (per-request system, `LobRoutingContext.SetRequestSystem`;
+  solution-config cache now per system and cleared after config writes). BFF admin work (`McpSystemScope`) sends the
+  header instead of switching, and fails if the MCP resolves another system. `mcp-admin.ps1 -System <name>` added.
+- Verified: header -> HIX_ServiceNow, no header -> active system unchanged; HIX_ServiceNow config has `change_request`
+  with query 122; `list_documents` change_request/5b3530a9… on HIX_ServiceNow -> 1 doc (447); 0 switches after restart.

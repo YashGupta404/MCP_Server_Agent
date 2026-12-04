@@ -1,6 +1,6 @@
 [
   {
-    "id": "78340f7b-eda7-48a0-a173-13cd436a3761",
+    "id": "91de1ed1-f2f6-42bd-9677-379ed239d33b",
     "name": "orgfarm-478ec77104-dev-ed \u00B7 Salesforce",
     "lob": "salesforce",
     "identifier": {
@@ -93,14 +93,14 @@
                     "required": false,
                     "source": "document",
                     "lobProperty": null,
-                    "confidence": 75
+                    "confidence": 100
                   }
                 ],
                 "queryId": "115",
                 "queryName": "Docs by sObjectId",
                 "queryFilterInputId": "223",
                 "matchConfidence": 85,
-                "importConfidence": 75,
+                "importConfidence": 85,
                 "viewConfidence": 85
               }
             ]
@@ -114,19 +114,200 @@
         "tenant": "{\u0022confidence\u0022:95,\u0022data\u0022:{\u0022name\u0022:\u0022orgfarm-478ec77104-dev-ed \u00B7 Salesforce\u0022,\u0022identifier\u0022:{\u0022hostName\u0022:\u0022orgfarm-478ec77104-dev-ed.develop.lightning.force.com\u0022,\u0022pathParam\u0022:\u0022\u0022,\u0022queryParam\u0022:\u0022\u0022}}}",
         "systems": "{\u0022confidence\u0022:100,\u0022data\u0022:{\u0022systems\u0022:[\u0022OnBase9714_Integrations_Agent\u0022],\u0022defaultSystem\u0022:\u0022OnBase9714_Integrations_Agent\u0022}}",
         "objects": "{\u0022confidence\u0022:100,\u0022data\u0022:[\u0022account\u0022]}",
-        "import": "{\u0022confidence\u0022:75,\u0022data\u0022:[[[[\u0022205\u0022,[[\u0022228\u0022,\u0022document\u0022,\u0022\u0022],[\u0022229\u0022,\u0022document\u0022,\u0022\u0022],[\u0022227\u0022,\u0022document\u0022,\u0022\u0022],[\u0022226\u0022,\u0022document\u0022,\u0022\u0022],[\u0022223\u0022,\u0022lob\u0022,\u0022Id\u0022],[\u0022224\u0022,\u0022lob\u0022,\u0022OwnerId\u0022],[\u0022234\u0022,\u0022document\u0022,\u0022\u0022]]]]]]}",
+        "import": "{\u0022confidence\u0022:85,\u0022data\u0022:[[[[\u0022205\u0022,[[\u0022228\u0022,\u0022document\u0022,\u0022\u0022],[\u0022229\u0022,\u0022document\u0022,\u0022\u0022],[\u0022227\u0022,\u0022document\u0022,\u0022\u0022],[\u0022226\u0022,\u0022document\u0022,\u0022\u0022],[\u0022223\u0022,\u0022lob\u0022,\u0022Id\u0022],[\u0022224\u0022,\u0022lob\u0022,\u0022OwnerId\u0022],[\u0022234\u0022,\u0022document\u0022,\u0022\u0022]]]]]]}",
         "view": "{\u0022confidence\u0022:85,\u0022data\u0022:[[[[\u0022205\u0022,\u0022115\u0022]]]]}"
       },
       "tenantConfidence": 95
     },
-    "updatedAt": "2026-11-30T05:32:06.6824964+00:00",
+    "updatedAt": "2026-11-30T07:45:09.7015613+00:00",
     "applied": {
       "OnBase9714_Integrations_Agent": {
         "ok": true,
         "pending": false,
         "error": null,
-        "backup": "C:\\Users\\ygupta\\OneDrive - Hyland\\MCP_Server_Agent\\bff\\config-backups\\profiles\\OnBase9714_Integrations_Agent-20261130-053241.json",
-        "at": "2026-11-30T05:32:06.7107934+00:00"
+        "backup": "C:\\Users\\ygupta\\OneDrive - Hyland\\MCP_Server_Agent\\bff\\config-backups\\profiles\\OnBase9714_Integrations_Agent-20261130-074512.json",
+        "at": "2026-11-30T07:45:09.7327244+00:00"
+      }
+    }
+  },
+  {
+    "id": "9cbc9afd-6b06-4014-b60b-708124e68a2c",
+    "name": "dev456505 \u00B7 ServiceNow",
+    "lob": "servicenow",
+    "identifier": {
+      "hostName": "dev456505.service-now.com",
+      "pathParam": "",
+      "queryParam": ""
+    },
+    "lobTenantName": "dev456505 \u00B7 ServiceNow",
+    "recordIdProperty": "",
+    "businessObjects": [
+      {
+        "label": "Change request",
+        "value": "change_request",
+        "custom": false,
+        "description": null
+      }
+    ],
+    "systems": [
+      "OnBase9714_HIX_ServiceNow"
+    ],
+    "defaultSystem": "OnBase9714_HIX_ServiceNow",
+    "solutions": {
+      "OnBase9714_HIX_ServiceNow": {
+        "businessObjects": {
+          "change_request": {
+            "documentTypes": [
+              {
+                "documentTypeId": "228",
+                "documentTypeName": "ChangeRequests",
+                "recordKeywordId": "321",
+                "keywords": [
+                  {
+                    "keywordId": "321",
+                    "name": "Change Request Number",
+                    "dataType": "String",
+                    "required": true,
+                    "source": "lob",
+                    "lobProperty": "number",
+                    "confidence": 95
+                  },
+                  {
+                    "keywordId": "322",
+                    "name": "Change Request Priority",
+                    "dataType": "String",
+                    "required": false,
+                    "source": "lob",
+                    "lobProperty": "priority",
+                    "confidence": 90
+                  },
+                  {
+                    "keywordId": "326",
+                    "name": "Change Request Short Description",
+                    "dataType": "String",
+                    "required": false,
+                    "source": "lob",
+                    "lobProperty": "short_description",
+                    "confidence": 90
+                  }
+                ],
+                "queryId": "122",
+                "queryName": "Docs by Change Request Number",
+                "queryFilterInputId": "321",
+                "matchConfidence": 95,
+                "importConfidence": 90,
+                "viewConfidence": 95
+              }
+            ]
+          }
+        }
+      }
+    },
+    "wizard": {
+      "version": 1,
+      "reviews": {
+        "import": "{\u0022confidence\u0022:90,\u0022data\u0022:[[[[\u0022228\u0022,[[\u0022321\u0022,\u0022lob\u0022,\u0022number\u0022],[\u0022322\u0022,\u0022lob\u0022,\u0022priority\u0022],[\u0022326\u0022,\u0022lob\u0022,\u0022short_description\u0022]]]]]]}",
+        "view": "{\u0022confidence\u0022:95,\u0022data\u0022:[[[[\u0022228\u0022,\u0022122\u0022]]]]}",
+        "objects": "{\u0022confidence\u0022:100,\u0022data\u0022:[\u0022change_request\u0022]}",
+        "tenant": "{\u0022confidence\u0022:95,\u0022data\u0022:{\u0022name\u0022:\u0022dev456505 \u00B7 ServiceNow\u0022,\u0022identifier\u0022:{\u0022hostName\u0022:\u0022dev456505.service-now.com\u0022,\u0022pathParam\u0022:\u0022\u0022,\u0022queryParam\u0022:\u0022\u0022}}}",
+        "systems": "{\u0022confidence\u0022:100,\u0022data\u0022:{\u0022systems\u0022:[\u0022OnBase9714_HIX_ServiceNow\u0022],\u0022defaultSystem\u0022:\u0022OnBase9714_HIX_ServiceNow\u0022}}"
+      },
+      "tenantConfidence": 95
+    },
+    "updatedAt": "2026-11-30T07:51:30.2642765+00:00",
+    "applied": {
+      "OnBase9714_HIX_ServiceNow": {
+        "ok": true,
+        "pending": false,
+        "error": null,
+        "backup": "C:\\Users\\ygupta\\OneDrive - Hyland\\MCP_Server_Agent\\bff\\config-backups\\profiles\\OnBase9714_HIX_ServiceNow-20261130-075136.json",
+        "at": "2026-11-30T07:51:30.2964459+00:00"
+      }
+    }
+  },
+  {
+    "id": "08568ee4-e669-4ad5-a4f1-82d98ec8fa2e",
+    "name": "hyland \u00B7 Jira",
+    "lob": "jira",
+    "identifier": {
+      "hostName": "hyland.atlassian.net",
+      "pathParam": "",
+      "queryParam": ""
+    },
+    "lobTenantName": "hyland \u00B7 Jira",
+    "recordIdProperty": "",
+    "businessObjects": [
+      {
+        "label": "Issue",
+        "value": "issue",
+        "custom": false,
+        "description": null
+      }
+    ],
+    "systems": [
+      "OnBase9714_Integrations_Agent"
+    ],
+    "defaultSystem": "OnBase9714_Integrations_Agent",
+    "solutions": {
+      "OnBase9714_Integrations_Agent": {
+        "businessObjects": {
+          "issue": {
+            "documentTypes": [
+              {
+                "documentTypeId": "229",
+                "documentTypeName": "Story",
+                "recordKeywordId": "324",
+                "keywords": [
+                  {
+                    "keywordId": "324",
+                    "name": "Story Number",
+                    "dataType": "String",
+                    "required": true,
+                    "source": "lob",
+                    "lobProperty": "key",
+                    "confidence": 95
+                  },
+                  {
+                    "keywordId": "325",
+                    "name": "Story Description",
+                    "dataType": "String",
+                    "required": false,
+                    "source": "lob",
+                    "lobProperty": "summary",
+                    "confidence": 85
+                  }
+                ],
+                "queryId": "123",
+                "queryName": "Docs by Story ID",
+                "queryFilterInputId": "324",
+                "matchConfidence": 75,
+                "importConfidence": 85,
+                "viewConfidence": 95
+              }
+            ]
+          }
+        }
+      }
+    },
+    "wizard": {
+      "version": 1,
+      "reviews": {
+        "tenant": "{\u0022confidence\u0022:95,\u0022data\u0022:{\u0022name\u0022:\u0022hyland \u00B7 Jira\u0022,\u0022identifier\u0022:{\u0022hostName\u0022:\u0022hyland.atlassian.net\u0022,\u0022pathParam\u0022:\u0022\u0022,\u0022queryParam\u0022:\u0022\u0022}}}",
+        "systems": "{\u0022confidence\u0022:100,\u0022data\u0022:{\u0022systems\u0022:[\u0022OnBase9714_Integrations_Agent\u0022],\u0022defaultSystem\u0022:\u0022OnBase9714_Integrations_Agent\u0022}}",
+        "objects": "{\u0022confidence\u0022:100,\u0022data\u0022:[\u0022issue\u0022]}",
+        "import": "{\u0022confidence\u0022:75,\u0022data\u0022:[[[[\u0022229\u0022,[[\u0022324\u0022,\u0022lob\u0022,\u0022key\u0022],[\u0022325\u0022,\u0022lob\u0022,\u0022summary\u0022]]]]]]}",
+        "view": "{\u0022confidence\u0022:95,\u0022data\u0022:[[[[\u0022229\u0022,\u0022123\u0022]]]]}"
+      },
+      "tenantConfidence": 95
+    },
+    "updatedAt": "2026-11-30T08:11:02.7758683+00:00",
+    "applied": {
+      "OnBase9714_Integrations_Agent": {
+        "ok": true,
+        "pending": false,
+        "error": null,
+        "backup": "C:\\Users\\ygupta\\OneDrive - Hyland\\MCP_Server_Agent\\bff\\config-backups\\profiles\\OnBase9714_Integrations_Agent-20261130-081104.json",
+        "at": "2026-11-30T08:11:02.8157276+00:00"
       }
     }
   }

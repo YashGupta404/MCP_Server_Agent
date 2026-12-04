@@ -66,7 +66,8 @@ static class TenantResolver
         && string.Equals(a.QueryParam.Trim(), b.QueryParam.Trim(), StringComparison.OrdinalIgnoreCase);
 }
 
-// The MCP has ONE process-wide active system. Admin work on another system switches to it and back under a lock.
+// The MCP has ONE process-wide active system: the one the end user picked. Admin work on a system sends it per
+// request (X-Uceb-System) instead of switching the active one, so the user's calls never land on another system.
 static class McpSystemScope
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
@@ -75,22 +76,18 @@ static class McpSystemScope
         Func<Task<T>> work, CancellationToken ct)
     {
         await Gate.WaitAsync(ct);
-        string previous = "";
         try
         {
-            previous = await ActiveAsync(httpFactory, mcp, log, ct);
-            if (!string.Equals(previous, system, StringComparison.OrdinalIgnoreCase))
-                await McpJsonRpc.CallToolAsync(httpFactory, mcp, "set_active_system_configuration", new { friendlyName = system }, log, ct);
+            McpJsonRpc.SystemOverride.Value = system;
+            // An MCP without X-Uceb-System support would use its active system and could write another system's config.
+            var resolved = await ActiveAsync(httpFactory, mcp, log, ct);
+            if (!string.Equals(resolved, system, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(
+                    $"The MCP server resolved '{resolved}' instead of '{system}'. Restart it with the build that supports X-Uceb-System.");
             return await work();
         }
         finally
         {
-            try
-            {
-                if (!string.Equals(previous, system, StringComparison.OrdinalIgnoreCase))
-                    await McpJsonRpc.CallToolAsync(httpFactory, mcp, "set_active_system_configuration", new { friendlyName = previous }, log, CancellationToken.None);
-            }
-            catch (Exception ex) { log.LogError(ex, "McpSystemScope: could not restore active system '{System}'", previous); }
             Gate.Release();
         }
     }
