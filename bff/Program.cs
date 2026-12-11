@@ -104,10 +104,14 @@ object? selfWorkerIdentity = null;
 var log = app.Logger;
 
 // Each user works in the content system they picked: every MCP call of their requests carries it.
+// X-Hix-System (HIX-57) is the system of the side panel's own browser tab and wins over the session's last pick.
 app.Use(async (ctx, next) =>
 {
+    var tabSystem = ctx.Request.Headers["X-Hix-System"].ToString().Trim();
     var sid = ctx.Request.Headers["X-BFF-Session"].ToString();
-    if (sid.Length > 0 && sessions.TryGet(sid, out var s) && !string.IsNullOrEmpty(s!.ActiveSystem))
+    if (tabSystem.Length > 0 && sid.Length > 0 && sessions.TryGet(sid, out _))
+        McpJsonRpc.SystemOverride.Value = tabSystem;
+    else if (sid.Length > 0 && sessions.TryGet(sid, out var s) && !string.IsNullOrEmpty(s!.ActiveSystem))
         McpJsonRpc.SystemOverride.Value = s.ActiveSystem;
     await next();
 });
@@ -1493,8 +1497,9 @@ app.MapGet("/api/system-configs", async (HttpContext ctx) =>
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var text = await McpJsonRpc.CallToolAsync(httpFactory, mcp, "list_system_configurations", new { }, log, cts.Token);
-        // Only the system this user picked counts as active, so a new session always selects one.
-        var active = session!.ActiveSystem ?? "";
+        // Only the system this panel (tab) or user picked counts as active, so a new session always selects one.
+        var tabSystem = ctx.Request.Headers["X-Hix-System"].ToString().Trim();
+        var active = tabSystem.Length > 0 ? tabSystem : session!.ActiveSystem ?? "";
         var configs = McpJsonRpc.ParseSystemConfigs(text, active);
         return Results.Json(new { configs, active, raw = text });
     }

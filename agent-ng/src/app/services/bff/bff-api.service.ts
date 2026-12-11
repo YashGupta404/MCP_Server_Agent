@@ -1,5 +1,6 @@
 import { Injectable, NgZone } from '@angular/core';
 import { AgentAuthService } from '../auth/agent-auth.service';
+import { panelState } from '../panel-tab';
 import { Settings } from '../settings';
 
 // Error from the BFF with the HTTP status and the parsed error payload (e.g. validation errors).
@@ -21,6 +22,10 @@ export class BffApiService {
 
   private get base(): string {
     return Settings.config?.bffBaseUrl ?? '';
+  }
+
+  private headers(session: string): Record<string, string> {
+    return panelState.system ? { 'X-BFF-Session': session, 'X-Hix-System': panelState.system } : { 'X-BFF-Session': session };
   }
 
   get<T>(path: string): Promise<T> {
@@ -45,7 +50,7 @@ export class BffApiService {
     if (!session) throw new Error('Not signed in.');
     const resp = await fetch(`${this.base}${path}`, {
       method: 'POST',
-      headers: { 'X-BFF-Session': session, 'Content-Type': 'application/json' },
+      headers: { ...this.headers(session), 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       signal,
     });
@@ -101,7 +106,7 @@ export class BffApiService {
 
     const resp = await fetch(`${this.base}${path}`, {
       method: 'GET',
-      headers: { 'X-BFF-Session': session },
+      headers: this.headers(session),
     });
     if (resp.status === 401) {
       await this.auth.clearSession();
@@ -114,7 +119,7 @@ export class BffApiService {
     const session = await this.auth.getSession();
     if (!session) throw new Error('Not signed in.');
 
-    const headers: Record<string, string> = { 'X-BFF-Session': session };
+    const headers = this.headers(session);
     if (body !== undefined) headers['Content-Type'] = 'application/json';
 
     const resp = await fetch(`${this.base}${path}`, {

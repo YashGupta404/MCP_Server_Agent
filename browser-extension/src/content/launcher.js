@@ -72,8 +72,8 @@
     fabEl = document.createElement("button");
     fabEl.className = "fab";
     fabEl.type = "button";
-    fabEl.title = "Hyland Integrations Agent";
-    fabEl.setAttribute("aria-label", "Open Hyland Integrations Agent");
+    fabEl.title = "Hyland Integrations Extension";
+    fabEl.setAttribute("aria-label", "Open Hyland Integrations Extension");
     fabEl.innerHTML = `${logoUrl ? `<img src="${logoUrl}" alt="Hyland" />` : ""}`;
     fabEl.addEventListener("click", openSidePanel);
 

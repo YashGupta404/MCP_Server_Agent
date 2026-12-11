@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Hyland Integrations Agent",
+  "name": "Hyland Integrations Extension",
   "version": "0.2.0",
   "description": "Context-aware Hyland UCEB assistant: reads the business object on the current page and shows its related content. OAuth (Auth Code + PKCE) sign-in.",
   "icons": {
@@ -10,7 +10,7 @@
     "128": "src/assets/hyland-logo.png"
   },
   "action": {
-    "default_title": "Hyland Integrations Agent",
+    "default_title": "Hyland Integrations Extension",
     "default_icon": {
       "16": "src/assets/hyland-logo.png",
       "32": "src/assets/hyland-logo.png",

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { SystemConfig } from '../types/system-config.model';
 import { BffApiService } from './bff/bff-api.service';
+import { panelState, panelTabId } from './panel-tab';
 import { Settings } from './settings';
 
 const ext: any = (globalThis as any).chrome ?? (globalThis as any).browser;
@@ -15,13 +16,15 @@ export class SystemConfigService {
     const data = await this.bff.get<any>('/api/system-configs');
     return {
       configs: Array.isArray(data.configs) ? data.configs : [],
-      active: data.active ?? '',
+      // A tab's panel starts without a system; it never inherits another tab's pick.
+      active: panelTabId !== null ? panelState.system : data.active ?? '',
     };
   }
 
   async setActive(friendlyName: string): Promise<string> {
     const data = await this.bff.post<any>('/api/system-config', { friendlyName });
     const active = data.active ?? friendlyName;
+    panelState.system = active;
     await ext?.storage?.local?.set?.({ [PICKED_KEY]: active });
     return active;
   }

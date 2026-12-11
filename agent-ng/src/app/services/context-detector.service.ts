@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
 import { RecordContext } from '../types/record-context.model';
+import { panelTabId } from './panel-tab';
 
 const ext: any = (globalThis as any).chrome ?? (globalThis as any).browser;
+const isOwnTab = (id?: number) => panelTabId === null || id === panelTabId;
 
 // Resolves the page's record context. Primary path: ask the ACTIVE tab's detector content script
 // directly (and re-inject it if the extension was reloaded while the page stayed open). Fallback:
@@ -18,10 +20,17 @@ export class ContextDetectorService {
   }
 
   async getActiveTab(): Promise<{ url: string; title: string } | null> {
+    const tab = await this.ownTab();
+    return tab ? { url: tab.url || '', title: tab.title || '' } : null;
+  }
+
+  // The tab this panel belongs to (falls back to the active tab when the panel has no tab id).
+  private async ownTab(): Promise<any | null> {
     if (!ext?.tabs?.query) return null;
     try {
+      if (panelTabId !== null) return await ext.tabs.get(panelTabId);
       const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
-      return tab ? { url: tab.url || '', title: tab.title || '' } : null;
+      return tab ?? null;
     } catch {
       return null;
     }
@@ -30,13 +39,7 @@ export class ContextDetectorService {
   // Visible text of the active tab (every frame we may read, incl. shadow roots), for the record-context agent.
   // Lighter than captureActivePage: no DOM structure.
   async capturePageText(maxChars = 12000): Promise<{ url: string; title: string; text: string } | null> {
-    if (!ext?.tabs?.query) return null;
-    let tab: any;
-    try {
-      [tab] = await ext.tabs.query({ active: true, currentWindow: true });
-    } catch {
-      return null;
-    }
+    const tab = await this.ownTab();
     if (!tab?.id) return null;
     const fallback = { url: tab.url || '', title: tab.title || '', text: '' };
     if (!ext?.scripting?.executeScript) return fallback;
@@ -115,13 +118,7 @@ export class ContextDetectorService {
   // scripts, styles, class/style attributes, svg, base64 and handlers are stripped so it
   // fits the model's context window. Cross-origin frames are unreadable and skipped.
   async captureActivePage(): Promise<{ pageUrl: string; pageTitle: string; pageContent: string; pageHtml: string } | null> {
-    if (!ext?.tabs?.query) return null;
-    let tab: any;
-    try {
-      [tab] = await ext.tabs.query({ active: true, currentWindow: true });
-    } catch {
-      return null;
-    }
+    const tab = await this.ownTab();
     if (!tab?.id) return null;
     if (ext?.scripting?.executeScript) {
       try {
@@ -227,20 +224,23 @@ export class ContextDetectorService {
   onChange(cb: () => void): () => void {
     const offs: Array<() => void> = [];
     if (ext?.tabs?.onActivated?.addListener) {
-      const h = () => cb();
+      const h = (info: any) => {
+        if (isOwnTab(info?.tabId)) cb();
+      };
       ext.tabs.onActivated.addListener(h);
       offs.push(() => ext.tabs.onActivated.removeListener(h));
     }
     if (ext?.tabs?.onUpdated?.addListener) {
-      const h = (_id: number, info: any, tab: any) => {
-        if (tab?.active && (info?.url || info?.status === 'complete')) cb();
+      const h = (id: number, info: any, tab: any) => {
+        const mine = panelTabId !== null ? id === panelTabId : tab?.active;
+        if (mine && (info?.url || info?.status === 'complete')) cb();
       };
       ext.tabs.onUpdated.addListener(h);
       offs.push(() => ext.tabs.onUpdated.removeListener(h));
     }
     if (ext?.runtime?.onMessage?.addListener) {
-      const h = (msg: any) => {
-        if (msg?.type === 'UCEB_CONTEXT') cb();
+      const h = (msg: any, sender: any) => {
+        if (msg?.type === 'UCEB_CONTEXT' && isOwnTab(sender?.tab?.id)) cb();
       };
       ext.runtime.onMessage.addListener(h);
       offs.push(() => ext.runtime.onMessage.removeListener(h));
@@ -253,13 +253,7 @@ export class ContextDetectorService {
       dbg.push('noTabsApi');
       return null;
     }
-    let tab: any;
-    try {
-      [tab] = await ext.tabs.query({ active: true, currentWindow: true });
-    } catch (e: any) {
-      dbg.push('queryErr:' + (e?.message || e));
-      return null;
-    }
+    const tab = await this.ownTab();
     dbg.push(`tab=${tab?.id ?? '-'} url=${(tab?.url || '').replace(/^https?:\/\//, '').slice(0, 45)}`);
     if (!tab?.id) return null;
 
@@ -327,7 +321,7 @@ export class ContextDetectorService {
   private async fromBackground(dbg: string[]): Promise<RecordContext | null> {
     if (!ext?.runtime?.sendMessage) return null;
     try {
-      const res = await ext.runtime.sendMessage({ type: 'UCEB_GET_ACTIVE_CONTEXT' });
+      const res = await ext.runtime.sendMessage({ type: 'UCEB_GET_ACTIVE_CONTEXT', tabId: panelTabId ?? undefined });
       dbg.push('bg=' + (res?.context ? 'ctx' : 'null'));
       return res?.context ?? null;
     } catch (e: any) {

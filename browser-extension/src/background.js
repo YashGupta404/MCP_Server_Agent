@@ -85,6 +85,8 @@ ext.cookies?.onChanged?.addListener(({ removed, cookie, cause }) => {
 // side panel opens only when the user clicks the overlay button (UCEB_OPEN_SIDE_PANEL below).
 try {
   ext.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: false });
+  // HIX-57: no window-wide panel; each tab gets its own panel (own state) when the user opens it there.
+  ext.sidePanel?.setOptions?.({ enabled: false });
 } catch {
   /* sidePanel API not available (e.g. Firefox) — ignore */
 }
@@ -118,6 +120,8 @@ ext.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const windowId = sender?.tab?.windowId;
     try {
       if (typeof tabId === "number") {
+        // Not awaited: open() must run in the same turn to keep the user gesture.
+        ext.sidePanel?.setOptions?.({ tabId, path: `ng/index.html?tabId=${tabId}`, enabled: true });
         ext.sidePanel?.open?.({ tabId });
       } else if (typeof windowId === "number") {
         ext.sidePanel?.open?.({ windowId });
@@ -140,15 +144,15 @@ ext.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
   // The popup asks for the ACTIVE tab's context. Prefer the cache; fall back to asking the tab.
   if (msg?.type === "UCEB_GET_ACTIVE_CONTEXT") {
-    getActiveContext().then((context) => sendResponse({ context }));
+    getActiveContext(msg.tabId).then((context) => sendResponse({ context }));
     return true; // async response
   }
 
   return undefined;
 });
 
-async function getActiveContext() {
-  const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
+async function getActiveContext(tabId) {
+  const tab = typeof tabId === "number" ? await ext.tabs.get(tabId).catch(() => null) : (await ext.tabs.query({ active: true, currentWindow: true }))[0];
   if (!tab?.id) return null;
 
   // Use the cache only when it holds a real context; a cached null is re-checked.

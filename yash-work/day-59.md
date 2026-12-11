@@ -86,6 +86,21 @@ id (E1). A2 (business object -> document types) already gets the business object
 - Studio (E1): optional input `hints` + prompt section "use hints first, else generic rules".
 - Built: BFF OK, panel OK, zip rebuilt. Deploy order: Studio input first, then BFF on the VM.
 
+## Rename + HIX-57 (one HIX panel per browser tab)
+- Rename: "Hyland Integrations Agent" -> "Hyland Integrations Extension" (manifest name/title, panel headers, page title,
+  sign-in logo alt, in-page launcher button, old popup).
+- HIX-57 (each browser tab has its own isolated HIX session/state):
+  - `background.js`: the side panel is disabled window-wide (`sidePanel.setOptions({ enabled: false })`); opening it from
+    a tab enables a tab-specific panel `ng/index.html?tabId=<id>` and opens it. Other tabs don't show it; opening HIX on
+    another tab starts a new panel with its own state. `UCEB_GET_ACTIVE_CONTEXT` accepts the panel's `tabId`.
+  - Panel `services/panel-tab.ts`: `panelTabId` (from the URL) + `panelState.system`.
+  - `ContextDetectorService`: reads only its own tab (`tabs.get(panelTabId)`) and ignores tab events / content messages
+    from other tabs.
+  - Content system per tab: the panel sends `X-Hix-System` on every BFF call; BFF middleware prefers it over the
+    session's last pick, and `/api/system-configs` returns it as `active`. A new tab's panel starts without a system
+    (profile default is entered), never inheriting another tab's.
+  - Sign-in stays shared across tabs (same user).
+
 ## How others test
 1. Get the new `hix-extension.zip`, unzip it over the old `hix-extension` folder (or Load unpacked with Developer
    mode on), then Reload in `chrome://extensions`.
