@@ -420,7 +420,7 @@ static class HixEndpoints
             var text = req.PageText ?? "";
             if (text.Length > 12000) text = text[..12000];
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            var (record, error) = await agents.DetectRecordAsync(session!.AccessToken, req.PageUrl!, req.PageTitle, text, cts.Token);
+            var (record, error) = await agents.DetectRecordAsync(session!.AccessToken, req.PageUrl!, req.PageTitle, text, profile, cts.Token);
             if (error is not null) return AgentFailed("record_detect_failed", error);
 
             var businessObject = MatchObject(profile.BusinessObjects, record!.ObjectType);
@@ -578,6 +578,7 @@ static class HixEndpoints
     private static void Normalize(IntegrationProfile p)
     {
         p.Name = p.Name.Trim();
+        p.AppDescription = string.IsNullOrWhiteSpace(p.AppDescription) ? null : p.AppDescription.Trim();
         p.Identifier.HostName = p.Identifier.HostName.Trim().ToLowerInvariant();
         p.Identifier.PathParam = p.Identifier.PathParam.Trim();
         p.Identifier.QueryParam = p.Identifier.QueryParam.Trim();

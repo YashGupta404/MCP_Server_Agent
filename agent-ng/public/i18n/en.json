@@ -395,6 +395,8 @@
         "unknownLob": "There are no built-in objects for {{lob}}. Add the objects your users work with.",
         "noTenant": "The app tenant is not identified yet. Add business objects yourself, or go back and identify the tenant.",
         "required": "Select at least one business object.",
+        "appDescription": "About this app (optional)",
+        "appDescriptionHint": "Describe the app and its records in 2 sentences, for example: Figma is a design tool. A record is a Make file; its ID is in the URL after /make/. AI uses this to find the record on a page.",
         "ai": "On the next step, AI selects document types and queries, and assigns a source to every keyword."
       },
       "custom": {

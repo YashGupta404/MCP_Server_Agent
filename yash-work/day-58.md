@@ -29,3 +29,16 @@
 ## Next (Phase B, on the VM)
 Tell Amit; install .NET 8 SDK + Git; clone both repos to `C:\hix`; copy user-secrets (without `DevTools:*`/`Idp:*`);
 MCP one-time sign-in (hosts entry + certificate + first run in RDP).
+
+## Phase B + C on the VM — done
+- .NET SDK 8.0.428 (the MCP repo's `global.json` needs 8.0.4xx; 8.0.134 was installed first) + Git. Repos in `C:\hix`
+  (GitHub sign-in worked with `git config --global credential.gitHubAuthModes device`).
+- User-secrets copied from the laptop; `DevTools:*` and `Idp:PublicBaseUrl` removed on the VM.
+- MCP sign-in: hosts entry + self-signed certificate for `uceb-mcp-local.dev.hyland.com`, one interactive sign-in;
+  later starts sign in silently.
+- Build: MCP restored with `--source https://api.nuget.org/v3/index.json` (the repo's `nuget.config` adds the private
+  `github-hx` feed). Gateway published to `C:\hix\gateway-site`.
+- Scheduled tasks `HIX MCP` and `HIX BFF` (at startup, as ONBASE\ygupta; logs in `C:\hix\logs`).
+- IIS: app `Default Web Site/hix` -> `C:\hix\gateway-site`, app pool `HixGateway` (no managed code, always running).
+- Tests from the laptop over the public IP: `/hix/gateway-health` ok; `/hix/api/profile` 401 (no login);
+  `/hix/mcp` 401 without the API key, 200 with it; `list_system_configurations` through the gateway returned the systems.

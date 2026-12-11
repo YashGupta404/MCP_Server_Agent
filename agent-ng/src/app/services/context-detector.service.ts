@@ -27,7 +27,7 @@ export class ContextDetectorService {
     }
   }
 
-  // Visible text of the active tab (incl. same-origin frames and shadow roots), for the record-context agent.
+  // Visible text of the active tab (every frame we may read, incl. shadow roots), for the record-context agent.
   // Lighter than captureActivePage: no DOM structure.
   async capturePageText(maxChars = 12000): Promise<{ url: string; title: string; text: string } | null> {
     if (!ext?.tabs?.query) return null;
@@ -41,8 +41,8 @@ export class ContextDetectorService {
     const fallback = { url: tab.url || '', title: tab.title || '', text: '' };
     if (!ext?.scripting?.executeScript) return fallback;
     try {
-      const [res] = await ext.scripting.executeScript({
-        target: { tabId: tab.id },
+      const results = await ext.scripting.executeScript({
+        target: { tabId: tab.id, allFrames: true },
         args: [maxChars],
         func: (max: number) => {
           const parts: string[] = [];
@@ -79,8 +79,22 @@ export class ContextDetectorService {
           return { url: location.href, title: document.title, text: parts.join('\n\n').slice(0, max) };
         },
       });
-      const r = res?.result;
-      return r ? { url: r.url || fallback.url, title: r.title || fallback.title, text: r.text || '' } : fallback;
+      // Results are top frame first; cross-origin frames (e.g. an embedded app) hold the record on some sites.
+      const top = results?.find((x: any) => x?.frameId === 0)?.result;
+      const seen = new Set<string>();
+      const texts: string[] = [];
+      for (const x of results ?? []) {
+        const t = (x?.result?.text || '').trim();
+        if (t && !seen.has(t)) {
+          seen.add(t);
+          texts.push(t);
+        }
+      }
+      return {
+        url: top?.url || fallback.url,
+        title: top?.title || fallback.title,
+        text: texts.join('\n\n').slice(0, maxChars),
+      };
     } catch {
       return fallback;
     }

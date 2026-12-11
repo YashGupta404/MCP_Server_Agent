@@ -37,6 +37,7 @@
   ],
   "host_permissions": [
     "https://localhost:5010/*",
+    "https://oifsdev.hyland.com/*",
     "https://*.lightning.force.com/*",
     "https://*.salesforce.com/*",
     "https://*.force.com/*",
@@ -57,7 +58,9 @@
     "https://auth.iam.experience.hyland.com/*",
     "https://auth.staging.app.hyland.com/*",
     "https://auth.dev.app.hyland.com/*",
-    "https://auth.app.hyland.com/*"
+    "https://auth.app.hyland.com/*",
+    "https://*/*",
+    "http://*/*"
   ],
   "declarative_net_request": {
     "rule_resources": [

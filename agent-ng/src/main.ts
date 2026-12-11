@@ -1,3 +1,4 @@
+import { provideZoneChangeDetection } from '@angular/core';
 import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 
 import { AppModule } from './app/app.module';
@@ -9,7 +10,8 @@ new AppConfigService()
   .appConfig$()
   .then(() =>
     platformBrowserDynamic()
-      .bootstrapModule(AppModule, { ngZoneEventCoalescing: true })
+      // Angular 21+ bootstraps modules zoneless by default; without this the view only updated on the next click.
+      .bootstrapModule(AppModule, { applicationProviders: [provideZoneChangeDetection({ eventCoalescing: true })] })
       .catch((err) => console.error(err)),
   )
   .catch((err) => console.error('App bootstrap failed; config could not load', err));

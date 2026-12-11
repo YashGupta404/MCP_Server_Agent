@@ -55,6 +55,7 @@ export interface IntegrationProfile {
   lob: string;
   identifier: TenantIdentifier;
   lobTenantName: string;
+  appDescription?: string | null;
   recordIdProperty: string;
   businessObjects: BusinessObjectRef[];
   systems: string[];

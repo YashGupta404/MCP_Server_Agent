@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -122,6 +122,7 @@ export class ProfileWizardView implements OnInit, OnDestroy {
     private readonly route: ActivatedRoute,
     private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
+    private readonly zone: NgZone,
   ) {}
 
   async ngOnInit(): Promise<void> {
@@ -265,6 +266,7 @@ export class ProfileWizardView implements OnInit, OnDestroy {
   removeObject(value: string): void {
     this.draft.businessObjects = this.draft.businessObjects.filter((o) => o.value !== value);
     this.markDirty();
+    this.render();
   }
 
   openCustom(): void {
@@ -272,7 +274,10 @@ export class ProfileWizardView implements OnInit, OnDestroy {
     this.customLabel = '';
     this.customValue = '';
     this.customDescription = '';
-    this.customRef = this.dialog.open(this.customTpl, { panelClass: 'satori', width: '400px', maxWidth: '92vw' });
+    // The panel can lose Angular's zone after Chrome API calls; dialog animations need it to finish promptly.
+    this.zone.run(() => {
+      this.customRef = this.dialog.open(this.customTpl!, { panelClass: 'satori', width: '400px', maxWidth: '92vw' });
+    });
   }
 
   submitCustom(form: NgForm): void {
@@ -286,8 +291,10 @@ export class ProfileWizardView implements OnInit, OnDestroy {
       return;
     }
     const description = this.customDescription.trim();
-    this.addObject({ label: this.customLabel.trim(), value, custom: true, ...(description ? { description } : {}) });
-    this.customRef?.close();
+    this.zone.run(() => {
+      this.addObject({ label: this.customLabel.trim(), value, custom: true, ...(description ? { description } : {}) });
+      this.customRef?.close();
+    });
   }
 
   // ---- Navigation ----
@@ -587,6 +594,7 @@ export class ProfileWizardView implements OnInit, OnDestroy {
     this.draft.businessObjects = [...this.draft.businessObjects, object];
     this.errors = [];
     this.markDirty();
+    this.render();
   }
 
   private refreshCatalog(): void {

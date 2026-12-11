@@ -9,6 +9,8 @@ sealed class IntegrationProfile
     public string Lob { get; set; } = "";
     public TenantIdentifier Identifier { get; set; } = new();
     public string LobTenantName { get; set; } = "";
+    // Admin's short description of the app and its records; a hint for the AI agents.
+    public string? AppDescription { get; set; }
     // LOB property that carries the record id (Salesforce "Id", ServiceNow "number"); written as import inputSource 1.
     public string RecordIdProperty { get; set; } = "";
     public List<BusinessObjectRef> BusinessObjects { get; set; } = new();

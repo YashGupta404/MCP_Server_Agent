@@ -42,6 +42,18 @@ sealed class HixAgentCalls
         $"{(string.IsNullOrWhiteSpace(o.Label) ? o.Value : o.Label)} ({o.Value})"
         + (string.IsNullOrWhiteSpace(o.Description) ? "" : $" - {o.Description.Trim()}");
 
+    private static string DetectionHints(IntegrationProfile p)
+    {
+        var app = string.IsNullOrWhiteSpace(p.LobTenantName) ? p.Lob : p.LobTenantName;
+        var lines = new List<string> { $"App: {app}" + (string.IsNullOrWhiteSpace(p.AppDescription) ? "" : $" - {p.AppDescription.Trim()}") };
+        if (p.BusinessObjects.Count > 0)
+        {
+            lines.Add("Business objects expected in this app:");
+            lines.AddRange(p.BusinessObjects.Select(o => "- " + Label(o)));
+        }
+        return string.Join("\n", lines);
+    }
+
     private static string Str(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : "";
 
@@ -78,10 +90,10 @@ sealed class HixAgentCalls
     // E1: page URL + title + text -> the open record's object type and id. An id that appears nowhere on the page
     // is a guess, so its confidence is capped.
     public async Task<(RecordResult? Value, AgentError? Error)> DetectRecordAsync(
-        string token, string pageUrl, string? pageTitle, string pageText, CancellationToken ct)
+        string token, string pageUrl, string? pageTitle, string pageText, IntegrationProfile profile, CancellationToken ct)
     {
         var r = await TaskAgentClient.InvokeAsync(_httpFactory, _hix, "RecordContext", token,
-            new { pageUrl, pageTitle = pageTitle ?? "", pageText }, "record", _log, ct);
+            new { pageUrl, pageTitle = pageTitle ?? "", pageText, hints = DetectionHints(profile) }, "record", _log, ct);
         if (!r.Ok) return (null, Error(r));
         var o = r.Outcome!.Value;
         var objectType = Str(o, "objectType");
