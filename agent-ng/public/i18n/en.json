@@ -18,7 +18,11 @@
     "subtitle": "Connect your content repositories",
     "continue": "Continue",
     "opening": "Opening Hyland sign-in\u2026",
-    "error": "Sign-in failed. Please try again."
+    "error": "Sign-in failed. Please try again.",
+    "cancelled": "The sign-in window was closed before sign-in finished. Select Continue to try again.",
+    "denied": "Your account doesn't have access to the HIX environment. Ask your admin to add you to a group with the Agent Builder Consumer role.",
+    "unreachable": "The Hyland sign-in page could not load. Check your network and try again.",
+    "serverUnreachable": "Signed in, but the HIX server ({{url}}) can't be reached from this computer. Check your network or VPN and try again."
   },
   "ecm": {
     "title": "Choose your content system",

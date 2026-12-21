@@ -103,6 +103,20 @@ export class ContextDetectorService {
     }
   }
 
+  // SPAs change the URL before the new record is on screen: read again until the text stops changing.
+  async captureSettledPageText(maxChars = 12000, maxWaitMs = 2500): Promise<{ url: string; title: string; text: string } | null> {
+    const start = Date.now();
+    let prev = await this.capturePageText(maxChars);
+    while (prev && Date.now() - start < maxWaitMs) {
+      await new Promise((r) => setTimeout(r, 400));
+      const next = await this.capturePageText(maxChars);
+      if (!next || next.url !== prev.url) return next;
+      if (next.text && next.text === prev.text && next.title === prev.title) return next;
+      prev = next;
+    }
+    return prev;
+  }
+
   async getActiveContext(): Promise<RecordContext | null> {
     const dbg: string[] = [`tabs=${!!ext?.tabs?.query}`, `rt=${!!ext?.runtime?.sendMessage}`, `scr=${!!ext?.scripting?.executeScript}`];
     let ctx = await this.fromActiveTab(dbg);
@@ -233,7 +247,7 @@ export class ContextDetectorService {
     if (ext?.tabs?.onUpdated?.addListener) {
       const h = (id: number, info: any, tab: any) => {
         const mine = panelTabId !== null ? id === panelTabId : tab?.active;
-        if (mine && (info?.url || info?.status === 'complete')) cb();
+        if (mine && (info?.url || info?.title || info?.status === 'complete')) cb();
       };
       ext.tabs.onUpdated.addListener(h);
       offs.push(() => ext.tabs.onUpdated.removeListener(h));

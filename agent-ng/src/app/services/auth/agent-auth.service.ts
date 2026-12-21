@@ -88,11 +88,17 @@ export class AgentAuthService {
     const code = returned.searchParams.get('code');
     if (!code) throw new Error(`Authorization failed: ${returned.searchParams.get('error') ?? 'unknown_error'}`);
 
-    const resp = await fetch(`${bffBaseUrl}/auth/exchange`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, codeVerifier: verifier, redirectUri }),
-    });
+    let resp: Response;
+    try {
+      resp = await fetch(`${bffBaseUrl}/auth/exchange`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, codeVerifier: verifier, redirectUri }),
+        signal: AbortSignal.timeout(30000),
+      });
+    } catch {
+      throw new Error(`server_unreachable: ${bffBaseUrl}`);
+    }
     const data: any = await resp.json().catch(() => ({}));
     if (!resp.ok || !data.session) {
       throw new Error(`Token exchange failed: ${data?.detail || data?.error || 'HTTP ' + resp.status}`);

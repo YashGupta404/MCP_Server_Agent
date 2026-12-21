@@ -1,0 +1,79 @@
+
+A. UPGRADE (production has an older version)
+==============================================================================
+dependencies
+  Package                         Production now   Change to
+  @angular/core                   20.3.34          22.0.8
+  @angular/common                 20.3.34          22.0.8
+  @angular/compiler               20.3.34          22.0.8
+  @angular/forms                  20.3.34          22.0.8
+  @angular/platform-browser       20.3.34          22.0.8
+  @angular/router                 20.3.34          22.0.8
+  @angular/material               20.2.14          22.0.7
+  @angular/cdk                    20.2.14          22.0.7
+  @hylandsoftware/satori-ui       0.2.0            0.4.2
+  zone.js                         0.15.0           0.16.3
+  rxjs                            7.8.0            7.8.2
+
+devDependencies
+  Package                         Production now   Change to
+  @angular/cli                    20.3.43          22.0.9
+  @angular-devkit/build-angular   20.3.43          22.0.9
+  @angular/compiler-cli           20.3.34          22.0.8
+  typescript                      5.8.3            6.0.3
+  tslib                           2.3.0            2.8.1
+
+==============================================================================
+B. ADD (production does not have it)
+==============================================================================
+dependencies
+  Package                             Version    Why the POC needs it
+  @angular/animations                 22.0.8     BrowserAnimationsModule (dialogs, Material animations)
+  @angular/platform-browser-dynamic   22.0.8     POC NgModule bootstrap (main.ts); may not be needed once the POC is a lib
+  @hylandsoftware/satori-viewer       0.5.3      document viewer + highlight boxes in upload review
+  @hylandsoftware/satori-icons        3.11.0     Satori icons
+  @hylandsoftware/satori-devkit       0.4.2      Satori devkit (installed alongside satori-ui)
+  @ngx-translate/http-loader          17.0.0     loads the i18n/en.json translations
+  pdfjs-dist                          6.5.438    renders PDF pages for the upload preview
+
+devDependencies
+  Package                             Version    Why
+  @hylandsoftware/satori-lint         0.4.2      Satori lint rules (e.g. no Material font icons)
+  sass                                1.105.1    SCSS compiling (POC lists it explicitly)
+
+==============================================================================
+C. MUST ALSO MOVE UP so they work with Angular 22 / TypeScript 6
+   (production-only tooling built for Angular 20; check exact compatible versions)
+==============================================================================
+  Package                                                    Production now        Change to
+  @angular-devkit/architect, @angular-devkit/core,
+  @angular-devkit/schematics, @schematics/angular            0.2003.43 / 20.3.43   22.0.x line (same as CLI)
+  @angular/language-service                                  20.3.34               22.0.8
+  ng-packagr                                                 20.0.0                22.x
+  angular-eslint                                             20.7.0                22.x
+  jest-preset-angular                                        17.0.3                version supporting Angular 22
+  @nx/angular, @nx/devkit, @nx/eslint, @nx/eslint-plugin,
+  @nx/jest, @nx/js, @nx/web, @nx/workspace, nx               22.7.12               Nx version supporting Angular 22
+  typescript-eslint, @typescript-eslint/utils, ts-jest       8.72.0 / 29.4.15      versions supporting TypeScript 6
+
+==============================================================================
+D. KEEP AS IS (same, or production-only)
+==============================================================================
+  @ngx-translate/core 17.0.0 - same in both
+  Production-only, no change: ramda, material-icons, Jest, ESLint, Stylelint, Prettier,
+  husky, lint-staged, commitlint, Tailwind, ng-mocks, jest-axe, etc.
+
+==============================================================================
+E. NOT NEEDED FROM THE POC (do not add)
+==============================================================================
+  oidc-client-ts                      not used anywhere in the POC code
+  bestzip                             only for zipping the extension
+  karma*, jasmine-core, @types/jasmine   production uses Jest instead
+
+==============================================================================
+NOTES
+==============================================================================
+- All new packages must be available in Cloudsmith (cic-unified-shared-libs),
+  especially @hylandsoftware/satori-viewer 0.5.3 and pdfjs-dist 6.5.438.
+- After upgrading, check production's own code on Angular 22:
+  npm run test:all, npm run lint:all, npm run build.

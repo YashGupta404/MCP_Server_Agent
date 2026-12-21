@@ -106,6 +106,7 @@ export class DocumentsView implements OnInit, OnDestroy {
   uploadError = false;
   private unsub?: () => void;
   private debounce: any;
+  private detectSeq = 0;
   private actionToastTimer: any;
 
   constructor(
@@ -225,8 +226,18 @@ export class DocumentsView implements OnInit, OnDestroy {
   }
 
   private scheduleContextCheck(): void {
+    // Another page in this tab: drop the old record at once so its documents are never shown for the new page.
+    void this.ctxSvc.getActiveTab().then((tab) => {
+      if (!tab?.url || !this.detection || tab.url === this.detection.url) return;
+      this.detection = null;
+      this.context = null;
+      this.documents = [];
+      this.columns = null;
+      this.recompute();
+      this.detecting = true;
+    });
     clearTimeout(this.debounce);
-    this.debounce = setTimeout(() => this.checkContextChanged(), 350);
+    this.debounce = setTimeout(() => this.checkContextChanged(), 200);
   }
 
   private async checkContextChanged(): Promise<void> {
@@ -248,7 +259,7 @@ export class DocumentsView implements OnInit, OnDestroy {
     const changed = detection?.url !== previousUrl || key(ctx) !== key(this.context);
     const emptyRetry =
       !!ctx && !this.loading && !this.error && this.documents.length === 0 && !this.notAuthorized && !this.workerMatches.length;
-    if (changed || emptyRetry) {
+    if (changed || emptyRetry || this.detecting) {
       await this.reload();
     }
   }
@@ -423,11 +434,14 @@ export class DocumentsView implements OnInit, OnDestroy {
 
   // The record of the open page: E1's answer (cached per URL) or the user's manual choice.
   private async resolveContext(): Promise<RecordContext | null> {
-    this.detecting = !this.detection;
+    const seq = ++this.detectSeq;
+    this.detecting = this.detecting || !this.detection;
     try {
-      this.detection = await this.recordCtx.detect();
+      const detection = await this.recordCtx.detect();
+      // A newer page change started its own detection: this answer belongs to an older page.
+      if (seq === this.detectSeq) this.detection = detection;
     } finally {
-      this.detecting = false;
+      if (seq === this.detectSeq) this.detecting = false;
     }
     return this.toContext(this.detection);
   }

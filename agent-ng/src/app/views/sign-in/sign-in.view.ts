@@ -46,9 +46,18 @@ export class SignInView implements OnInit {
       await this.auth.login();
       this.router.navigate(['/systems']);
     } catch (e: any) {
-      this.error = e?.message || this.translate.instant('signIn.error');
+      this.error = this.signInError(e?.message || '');
     } finally {
       this.busy = false;
     }
+  }
+
+  private signInError(message: string): string {
+    const t = (key: string, params?: object) => this.translate.instant(`signIn.${key}`, params);
+    if (message.startsWith('server_unreachable:')) return t('serverUnreachable', { url: message.slice(19).trim() });
+    if (/did not approve|cancel/i.test(message)) return t('cancelled');
+    if (/access_denied|unauthorized|not authori[sz]ed/i.test(message)) return t('denied');
+    if (/could not be loaded/i.test(message)) return t('unreachable');
+    return message || t('error');
   }
 }

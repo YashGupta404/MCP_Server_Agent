@@ -75,7 +75,9 @@ export class RecordContextService {
   }
 
   private async run(url: string): Promise<RecordDetection | null> {
-    const page = await this.context.capturePageText();
+    const page = await this.context.captureSettledPageText();
+    // The user navigated on while the page was read: the next page-change check detects the new page.
+    if (page?.url && page.url !== url) return null;
     try {
       const res = await this.bff.post<DetectResponse>('/api/record/detect', {
         pageUrl: page?.url || url,
@@ -96,7 +98,8 @@ export class RecordContextService {
         confidence: res.confidence ?? 0,
         profileObjects: res.profileObjects ?? [],
       };
-      this.cache.set(url, detection);
+      // "No record" may only mean the page wasn't rendered yet, so the next page change tries again.
+      if (detection.status !== 'notFound') this.cache.set(url, detection);
       return detection;
     } catch (e: any) {
       // The agent failed: the user can still pick the record by hand from the profile's objects.
