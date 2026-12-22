@@ -59,6 +59,18 @@ export class ContextDetectorService {
               seen.add(text);
               parts.push(text);
             }
+            // innerText leaves out what form controls hold (a record's field values), so add them as "label: value".
+            const fields: string[] = [];
+            doc.querySelectorAll('input, textarea, select').forEach((el) => {
+              const c = el as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+              if (c instanceof HTMLInputElement && /^(hidden|password|checkbox|radio|file|submit|button|image|reset)$/i.test(c.type)) return;
+              if (!(c as HTMLElement).offsetParent) return;
+              const value = (c instanceof HTMLSelectElement ? c.selectedOptions[0]?.text || '' : c.value).trim();
+              if (!value) return;
+              const label = (c.labels?.[0]?.innerText || c.getAttribute('aria-label') || c.name || c.id || '').replace(/\s+/g, ' ').trim();
+              fields.push(label ? `${label}: ${value}` : value);
+            });
+            if (fields.length) parts.push(fields.join('\n'));
             const roots: (Document | ShadowRoot)[] = [doc];
             for (let i = 0; i < roots.length && i < 500; i++) {
               roots[i].querySelectorAll('*').forEach((el) => {

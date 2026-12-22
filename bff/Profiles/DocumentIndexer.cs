@@ -114,7 +114,7 @@ static class DocumentIndexer
     }
 
     // Every keyword of the chosen type: the record keyword from the record, manual ones empty, the rest from the
-    // agent. A document value that isn't in the document text (or a page value not on the page) is capped at 40.
+    // agent. A record value not on the page is dropped; a document value not in the document text is capped at 40.
     public static List<KeywordValue> Values(
         DocTypeMapping type, IReadOnlyList<HixAgentCalls.IndexedKeyword> found, ReadDocument? doc, string pageText, string recordId)
     {
@@ -132,12 +132,13 @@ static class DocumentIndexer
             if (!byId.TryGetValue(k.KeywordId, out var f) || f.Value.Length == 0) return Empty(0);
 
             var value = FormatValue(k.DataType, f.Value);
-            var fromPage = f.Source == "page" || (f.Source != "document" && source == "lob");
-            if (fromPage)
+            // The profile decides the source: a record (lob) keyword only takes a value the record page shows.
+            if (source == "lob")
             {
                 var onPage = Norm(f.Value) is { Length: > 0 } v && (page.Contains(v, StringComparison.Ordinal) || v == Norm(recordId));
-                return new KeywordValue(k.KeywordId, k.Name, k.DataType, k.Required, source, false, value,
-                    onPage ? f.Confidence : Math.Min(f.Confidence, 40), "page", f.Evidence, null, new List<int[]>());
+                return onPage
+                    ? new KeywordValue(k.KeywordId, k.Name, k.DataType, k.Required, source, false, value, f.Confidence, "page", f.Evidence, null, new List<int[]>())
+                    : Empty(0);
             }
             var anchor = doc is null ? new List<Block>() : Anchor(doc.Blocks, f.Value, f.BlockId, f.Evidence);
             return new KeywordValue(k.KeywordId, k.Name, k.DataType, k.Required, source, false, value,
