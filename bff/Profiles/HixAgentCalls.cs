@@ -49,9 +49,31 @@ sealed class HixAgentCalls
         if (p.BusinessObjects.Count > 0)
         {
             lines.Add("Business objects expected in this app:");
-            lines.AddRange(p.BusinessObjects.Select(o => "- " + Label(o)));
+            lines.AddRange(p.BusinessObjects.Select(o => "- " + Label(o) + RecordKeyHint(p, o)));
         }
+        lines.Add("Record id rule: return the value the content system files documents under. If the object above names its record id field, "
+            + "return that field's value exactly as the page shows it. Otherwise prefer the record's own business key shown on the page "
+            + "(a labelled number or code, e.g. 'Number', 'Case ID') over an opaque system id from the URL (GUID, long hex, internal key); "
+            + "use the URL id only when the page shows no such key.");
         return string.Join("\n", lines);
+    }
+
+    // The ECM keyword(s) holding this object's record id across the profile's systems, e.g. 'HR Case Number' (app field number).
+    private static string RecordKeyHint(IntegrationProfile p, BusinessObjectRef o)
+    {
+        var keys = p.Solutions.Values
+            .SelectMany(s => s.BusinessObjects.TryGetValue(o.Value, out var obj) ? obj.DocumentTypes : new List<DocTypeMapping>())
+            .Select(d => d.Keywords.FirstOrDefault(k => string.Equals(k.KeywordId, d.RecordKeywordId, StringComparison.OrdinalIgnoreCase)))
+            .OfType<KeywordMapping>()
+            .Where(k => !string.IsNullOrWhiteSpace(k.Name))
+            .Select(k =>
+            {
+                var field = string.IsNullOrWhiteSpace(k.LobProperty) ? p.RecordIdProperty : k.LobProperty;
+                return string.IsNullOrWhiteSpace(field) ? $"'{k.Name}'" : $"'{k.Name}' (app field {field})";
+            })
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        return keys.Count == 0 ? "" : "; record id field: " + string.Join(" or ", keys);
     }
 
     private static string Str(JsonElement e, string name) =>

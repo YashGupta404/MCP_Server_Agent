@@ -46,6 +46,8 @@ export class ContextDetectorService {
     try {
       const results = await ext.scripting.executeScript({
         target: { tabId: tab.id, allFrames: true },
+        // Without this Chrome waits for every frame to go idle, which some pages (ServiceNow HR cases) never do.
+        injectImmediately: true,
         args: [maxChars],
         func: (max: number) => {
           const parts: string[] = [];
