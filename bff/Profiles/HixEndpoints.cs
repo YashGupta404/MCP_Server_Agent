@@ -497,12 +497,38 @@ static class HixEndpoints
             }
             var readSeconds = watch.Elapsed.TotalSeconds;
 
-            // 2) E2 on the text (skipped when the file couldn't be read: the user picks the type and types the values).
+            // 2) E2 on the document for "document" keywords and, in parallel, E2 on the record page alone for "lob"
+            //    keywords, so a record value can never come from the file. No document text: the user picks the type.
             var pageText = req.PageText ?? "";
             if (pageText.Length > 12000) pageText = pageText[..12000];
             HixAgentCalls.IndexResult? indexed = null;
             string? agentError = null;
             watch.Restart();
+            var recordContext = $"{TenantResolver.LobLabel(profile.Lob)} {(string.IsNullOrWhiteSpace(obj.Label) ? obj.Value : obj.Label)} {req.RecordId}";
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
+            cts.CancelAfter(TimeSpan.FromSeconds(90));
+            static bool IsSource(KeywordMapping k, string source) => string.Equals(k.Source, source, StringComparison.OrdinalIgnoreCase);
+            var recordFields = candidates
+                .SelectMany(t => t.Keywords.Where(k => IsSource(k, "lob") && !string.Equals(k.KeywordId, t.RecordKeywordId, StringComparison.OrdinalIgnoreCase)))
+                .GroupBy(k => k.KeywordId, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
+            var pageTask = recordFields.Count > 0 && pageText.Length > 0
+                ? agents.IndexDocumentAsync(session!.AccessToken, "record page", DocumentIndexer.PageAsDocument(pageText), "", recordContext,
+                    JsonSerializer.Serialize(new[]
+                    {
+                        new
+                        {
+                            documentTypeId = "record",
+                            documentTypeName = $"{(string.IsNullOrWhiteSpace(obj.Label) ? obj.Value : obj.Label)} record fields",
+                            keywords = recordFields.Select(k => new
+                            {
+                                keywordId = k.KeywordId,
+                                name = string.IsNullOrWhiteSpace(k.LobProperty) ? k.Name : $"{k.Name} (field {k.LobProperty})",
+                                dataType = k.DataType,
+                                source = "document",
+                            }),
+                        },
+                    }), cts.Token)
+                : null;
             if (doc is not null)
             {
                 var agentTypes = JsonSerializer.Serialize(candidates.Select(t => new
@@ -510,17 +536,15 @@ static class HixEndpoints
                     documentTypeId = t.DocumentTypeId,
                     documentTypeName = t.DocumentTypeName,
                     keywords = t.Keywords
-                        .Where(k => !string.Equals(k.KeywordId, t.RecordKeywordId, StringComparison.OrdinalIgnoreCase) && !string.Equals(k.Source, "manual", StringComparison.OrdinalIgnoreCase))
-                        .Select(k => new { keywordId = k.KeywordId, name = k.Name, dataType = k.DataType, source = k.Source.ToLowerInvariant() }),
+                        .Where(k => IsSource(k, "document") && !string.Equals(k.KeywordId, t.RecordKeywordId, StringComparison.OrdinalIgnoreCase))
+                        .Select(k => new { keywordId = k.KeywordId, name = k.Name, dataType = k.DataType, source = "document" }),
                 }));
-                var recordContext = $"{TenantResolver.LobLabel(profile.Lob)} {(string.IsNullOrWhiteSpace(obj.Label) ? obj.Value : obj.Label)} {req.RecordId}";
-                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
-                cts.CancelAfter(TimeSpan.FromSeconds(90));
                 var (value, error) = await agents.IndexDocumentAsync(session!.AccessToken, req.FileName ?? "document",
                     DocumentIndexer.AgentText(doc.Blocks, 30000), pageText, recordContext, agentTypes, cts.Token);
                 indexed = value;
                 agentError = error?.Detail;
             }
+            var fromPage = pageTask is null ? new List<HixAgentCalls.IndexedKeyword>() : (await pageTask).Value?.Keywords ?? new List<HixAgentCalls.IndexedKeyword>();
             var agentSeconds = watch.Elapsed.TotalSeconds;
 
             // 3) only a configured type counts; a forced type keeps its keyword list even when E2 says it doesn't fit.
@@ -528,7 +552,7 @@ static class HixEndpoints
                 ?? (candidates.Count == 1 && !string.IsNullOrWhiteSpace(req.DocumentTypeId) ? candidates[0] : null);
             var keywords = chosen is null
                 ? new List<DocumentIndexer.KeywordValue>()
-                : DocumentIndexer.Values(chosen, indexed!.Keywords, doc, pageText, req.RecordId!);
+                : DocumentIndexer.Values(chosen, indexed!.Keywords, fromPage, doc, pageText, req.RecordId!);
             log.LogInformation("[E2] {File}: {Type} ({Confidence}) {Filled}/{Total} keywords, {Located} located, read {Read:0.0}s, agent {Agent:0.0}s{Error}",
                 req.FileName, chosen?.DocumentTypeName ?? "(no type)", indexed?.Confidence ?? 0, keywords.Count(k => k.Value.Length > 0), keywords.Count,
                 keywords.Count(k => k.Boxes.Count > 0), readSeconds, agentSeconds, (readError ?? agentError) is { } e ? $" ERROR {e}" : "");

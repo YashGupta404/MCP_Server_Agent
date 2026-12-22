@@ -86,6 +86,10 @@ static class DocumentIndexer
         return sb.ToString();
     }
 
+    // The record page as numbered lines, so E2 can read record values from the page the same way it reads a document.
+    public static string PageAsDocument(string pageText) =>
+        string.Join('\n', pageText.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Select((l, i) => $"[b{i + 1} p1] {l}"));
+
     // Letters and digits only, lower case: "$12,480.00" ~ "12480.00", "Invoice #: INV-1" ~ "invoice inv 1".
     private static string Norm(string? s) =>
         s is null ? "" : new string(s.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
@@ -113,12 +117,17 @@ static class DocumentIndexer
         return Norm(string.Concat(run.Select(b => b.Text))).Contains(key, StringComparison.Ordinal) ? run : null;
     }
 
-    // Every keyword of the chosen type: the record keyword from the record, manual ones empty, the rest from the
-    // agent. A record value not on the page is dropped; a document value not in the document text is capped at 40.
+    // Every keyword of the chosen type: the record keyword from the record, manual ones empty, "lob" ones from the page
+    // pass only (dropped when not on the page), "document" ones from the document pass (capped at 40 when not in the text).
     public static List<KeywordValue> Values(
-        DocTypeMapping type, IReadOnlyList<HixAgentCalls.IndexedKeyword> found, ReadDocument? doc, string pageText, string recordId)
+        DocTypeMapping type, IReadOnlyList<HixAgentCalls.IndexedKeyword> found, IReadOnlyList<HixAgentCalls.IndexedKeyword> fromPage,
+        ReadDocument? doc, string pageText, string recordId)
     {
-        var byId = found.Where(k => k.KeywordId.Length > 0).GroupBy(k => k.KeywordId).ToDictionary(g => g.Key, g => g.First());
+        static Dictionary<string, HixAgentCalls.IndexedKeyword> ById(IEnumerable<HixAgentCalls.IndexedKeyword> list) =>
+            list.Where(k => k.KeywordId.Length > 0).GroupBy(k => k.KeywordId, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        var docById = ById(found);
+        var pageById = ById(fromPage);
         var page = Norm(pageText);
         return type.Keywords.Select(k =>
         {
@@ -129,7 +138,7 @@ static class DocumentIndexer
             if (string.Equals(k.KeywordId, type.RecordKeywordId, StringComparison.OrdinalIgnoreCase))
                 return new KeywordValue(k.KeywordId, k.Name, k.DataType, k.Required, source, true, recordId, 100, "record", "", null, new List<int[]>());
             if (source == "manual") return Empty(null);
-            if (!byId.TryGetValue(k.KeywordId, out var f) || f.Value.Length == 0) return Empty(0);
+            if (!(source == "lob" ? pageById : docById).TryGetValue(k.KeywordId, out var f) || f.Value.Length == 0) return Empty(0);
 
             var value = FormatValue(k.DataType, f.Value);
             // The profile decides the source: a record (lob) keyword only takes a value the record page shows.
