@@ -1210,7 +1210,12 @@ export class DocumentsView implements OnInit, OnDestroy {
       this.documents = this.documents.filter((d) => d.docId !== doc.docId);
       this.recompute();
       this.deleteDialogRef?.close();
-      this.showActionToast('success', this.translate.instant('actions.deleted', { name: doc.name || doc.docId }));
+      this.showActionToast(
+        'success',
+        doc.name
+          ? this.translate.instant('actions.deleted', { name: doc.name })
+          : this.translate.instant('actions.deletedId', { id: doc.docId }),
+      );
     } catch (e: any) {
       this.deleteError = e?.message || this.translate.instant('actions.deleteError');
     } finally {

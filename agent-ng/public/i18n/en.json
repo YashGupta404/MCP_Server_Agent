@@ -293,6 +293,7 @@
     "uploadedToRecord": "\u201c{{name}}\u201d uploaded to {{target}}",
     "uploadedManyToRecord": "{{count}} files uploaded to {{target}}",
     "deleted": "\u201c{{name}}\u201d deleted",
+    "deletedId": "Document {{id}} deleted",
     "deleteError": "Could not delete this document."
   },
   "admin": {
