@@ -376,6 +376,74 @@ static class HixEndpoints
             return latest;
         }
 
+        // Content systems (UCEB system configurations). UCEB enforces the admin rights; its errors are passed through.
+        app.MapGet("/api/admin/system-configs/{systemType}/{systemConfigId}", async (HttpContext ctx, string systemType, string systemConfigId) =>
+        {
+            var (_, denied) = await AuthorizeAsync(ctx);
+            if (denied is not null) return denied;
+            var type = SystemConfigAdmin.NormalizeType(systemType);
+            if (type is null || !Guid.TryParse(systemConfigId, out _))
+                return Results.Json(new { error = "missing_fields", detail = "A valid systemType and systemConfigId are required." }, statusCode: 400);
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            var (text, isError) = await McpJsonRpc.CallToolWithStatusAsync(httpFactory, mcp, "get_system_configuration", new { systemType = type, systemConfigId }, log, cts.Token);
+            if (SystemConfigAdmin.Failure(text, isError, "system_config_get_failed") is { } failed) return failed;
+            var detail = SystemConfigAdmin.Detail(text, type, systemConfigId);
+            return detail is null ? Results.Json(new { error = "not_found" }, statusCode: 404) : Results.Json(detail);
+        });
+
+        app.MapPost("/api/admin/system-configs", async (HttpContext ctx, SystemConfigAdmin.SaveRequest req) =>
+        {
+            var (_, denied) = await AuthorizeAsync(ctx);
+            if (denied is not null) return denied;
+            var type = SystemConfigAdmin.NormalizeType(req.SystemType);
+            var fields = SystemConfigAdmin.Validate(req, type, isCreate: true);
+            if (fields.Count > 0)
+                return Results.Json(new { error = "validation_failed", fields }, statusCode: 400);
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+            var (text, isError) = await McpJsonRpc.CallToolWithStatusAsync(httpFactory, mcp, "create_system_configuration",
+                new { systemType = type, configJson = SystemConfigAdmin.CreateBody(req, type!) }, log, cts.Token);
+            if (SystemConfigAdmin.Failure(text, isError, "system_config_create_failed") is { } failed) return failed;
+            log.LogInformation("[/api/admin/system-configs] created {Type} '{Name}'", type, req.FriendlyName);
+            return Results.Json(new { created = true, friendlyName = req.FriendlyName!.Trim() });
+        });
+
+        app.MapPut("/api/admin/system-configs/{systemType}/{systemConfigId}", async (HttpContext ctx, string systemType, string systemConfigId, SystemConfigAdmin.SaveRequest req) =>
+        {
+            var (_, denied) = await AuthorizeAsync(ctx);
+            if (denied is not null) return denied;
+            var type = SystemConfigAdmin.NormalizeType(systemType);
+            var fields = SystemConfigAdmin.Validate(req, type, isCreate: false);
+            if (fields.Count > 0 || !Guid.TryParse(systemConfigId, out _))
+                return Results.Json(new { error = "validation_failed", fields }, statusCode: 400);
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+            var (stored, storedError) = await McpJsonRpc.CallToolWithStatusAsync(httpFactory, mcp, "get_system_configuration", new { systemType = type, systemConfigId }, log, cts.Token);
+            if (SystemConfigAdmin.Failure(stored, storedError, "system_config_get_failed") is { } getFailed) return getFailed;
+
+            var (text, isError) = await McpJsonRpc.CallToolWithStatusAsync(httpFactory, mcp, "update_system_configuration",
+                new { systemType = type, systemConfigId, configJson = SystemConfigAdmin.UpdateBody(req, type!, stored) }, log, cts.Token);
+            if (SystemConfigAdmin.Failure(text, isError, "system_config_update_failed") is { } failed) return failed;
+            log.LogInformation("[/api/admin/system-configs] updated {Type} {Id}", type, systemConfigId);
+            return Results.Json(new { updated = true });
+        });
+
+        app.MapDelete("/api/admin/system-configs/{systemType}/{systemConfigId}", async (HttpContext ctx, string systemType, string systemConfigId) =>
+        {
+            var (_, denied) = await AuthorizeAsync(ctx);
+            if (denied is not null) return denied;
+            var type = SystemConfigAdmin.NormalizeType(systemType);
+            if (type is null || !Guid.TryParse(systemConfigId, out _))
+                return Results.Json(new { error = "missing_fields", detail = "A valid systemType and systemConfigId are required." }, statusCode: 400);
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+            var (text, isError) = await McpJsonRpc.CallToolWithStatusAsync(httpFactory, mcp, "delete_system_configuration", new { systemType = type, systemConfigId }, log, cts.Token);
+            if (SystemConfigAdmin.Failure(text, isError, "system_config_delete_failed") is { } failed) return failed;
+            log.LogInformation("[/api/admin/system-configs] deleted {Type} {Id}", type, systemConfigId);
+            return Results.Json(new { deleted = true });
+        });
+
         // End user: the page URL is looked up in the stored profiles (data/profiles.json), no AI call; without a
         // matching profile the integration is blocked.
         app.MapPost("/api/profiles/match", async (HttpContext ctx, ProfileMatchRequest req) =>

@@ -1,0 +1,101 @@
+<section class="adm">
+  <header class="adm__header">
+    <button matIconButton type="button" routerLink="/systems" [attr.aria-label]="'admin.back' | translate" [matTooltip]="'admin.back' | translate">
+      <mat-icon svgIcon="arrow_left"></mat-icon>
+    </button>
+    <div class="adm__titles">
+      <div class="adm__title">{{ 'admin.systemConfigs.title' | translate }}</div>
+      <div class="adm__tag">{{ 'admin.tag' | translate }}</div>
+    </div>
+    <button matIconButton type="button" (click)="close()" [attr.aria-label]="'admin.close' | translate">
+      <mat-icon svgIcon="x_small"></mat-icon>
+    </button>
+  </header>
+
+  <div class="adm__body" [attr.aria-busy]="state === 'loading'">
+    <div class="pl__intro">
+      <p class="adm__subtitle pl__subtitle">{{ 'admin.systemConfigs.subtitle' | translate }}</p>
+      <button matButton="filled" type="button" routerLink="/admin/systems/new">
+        <mat-icon svgIcon="plus_small"></mat-icon>
+        {{ 'admin.systemConfigs.new' | translate }}
+      </button>
+    </div>
+
+    <div class="pl__list" *ngIf="state === 'loading'">
+      <div class="adm__card sl__ghostCard" *ngFor="let g of ghosts" aria-hidden="true">
+        <div class="adm__ghostLine pl__ghostTitle"></div>
+        <div class="adm__ghostLine pl__ghostMid"></div>
+      </div>
+    </div>
+
+    <div class="adm__alert adm__alert--error" *ngIf="state === 'error'" role="alert">
+      <mat-icon svgIcon="error" aria-hidden="true"></mat-icon>
+      <div class="adm__alertBody">{{ error }}</div>
+      <button matButton type="button" (click)="load()">{{ 'admin.systemConfigs.retry' | translate }}</button>
+    </div>
+
+    <div class="adm__card pl__empty" *ngIf="state === 'empty'">
+      <mat-icon class="pl__emptyIcon" svgIcon="database" aria-hidden="true"></mat-icon>
+      <h2 class="adm__heading">{{ 'admin.systemConfigs.empty.title' | translate }}</h2>
+      <p class="adm__subtitle">{{ 'admin.systemConfigs.empty.body' | translate }}</p>
+    </div>
+
+    <ng-container *ngIf="state === 'loaded'">
+      <div class="adm__alert adm__alert--info" *ngIf="onlyVirtual">
+        <mat-icon svgIcon="info" aria-hidden="true"></mat-icon>
+        <div class="adm__alertBody">{{ 'admin.systemConfigs.virtualNote' | translate }}</div>
+      </div>
+
+      <mat-form-field class="sl__search" subscriptSizing="dynamic">
+        <mat-label>{{ 'admin.systemConfigs.search' | translate }}</mat-label>
+        <mat-icon matPrefix svgIcon="search" aria-hidden="true"></mat-icon>
+        <input matInput type="search" [(ngModel)]="query" spellcheck="false" />
+      </mat-form-field>
+
+      <p class="adm__subtitle" *ngIf="!filtered.length" role="status">{{ 'admin.systemConfigs.noMatch' | translate }}</p>
+
+      <div class="pl__list">
+        <article class="adm__card pl__card" *ngFor="let s of filtered">
+          <div class="pl__cardTop">
+            <h2 class="pl__name">{{ s.friendlyName }}</h2>
+            <sat-category-tag category="blue">{{ s.systemType }}</sat-category-tag>
+          </div>
+          <p class="sl__type">{{ typeKey(s.systemType) | translate: { type: s.systemType } }}</p>
+          <p class="sl__description" *ngIf="s.description">{{ s.description }}</p>
+          <div class="pl__cardBottom">
+            <div class="sl__tags">
+              <sat-status-tag status="info" *ngIf="s.isDefault">{{ 'admin.systemConfigs.default' | translate }}</sat-status-tag>
+              <sat-status-tag status="neutral" *ngIf="s.enabled === false">{{ 'admin.systemConfigs.inactive' | translate }}</sat-status-tag>
+              <sat-status-tag status="neutral" *ngIf="isVirtual(s)">{{ 'admin.systemConfigs.builtIn' | translate }}</sat-status-tag>
+            </div>
+            <div class="pl__actions" *ngIf="s.systemConfigId && !isVirtual(s)">
+              <button matButton type="button" *ngIf="canDelete(s)" (click)="askDelete(s)">
+                <mat-icon svgIcon="trash"></mat-icon>
+                {{ 'admin.systemConfigs.delete' | translate }}
+              </button>
+              <button matButton="tonal" type="button" [routerLink]="['/admin/systems', s.systemType, s.systemConfigId]">
+                <mat-icon svgIcon="pencil"></mat-icon>
+                {{ 'admin.systemConfigs.edit' | translate }}
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </ng-container>
+  </div>
+</section>
+
+<ng-template #deleteDialog>
+  <h2 mat-dialog-title>{{ 'admin.systemConfigs.deleteDialog.title' | translate }}</h2>
+  <mat-dialog-content>
+    <p>{{ 'admin.systemConfigs.deleteDialog.body' | translate: { name: deleteTarget?.friendlyName } }}</p>
+    <p *ngIf="deleteTarget?.isDefault">{{ 'admin.systemConfigs.deleteDialog.default' | translate }}</p>
+    <p class="sl__dialogError" *ngIf="deleteError" role="alert">{{ deleteError }}</p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button matButton type="button" (click)="cancelDelete()" [disabled]="deleting">{{ 'admin.systemConfigs.deleteDialog.cancel' | translate }}</button>
+    <button matButton="filled" type="button" (click)="confirmDelete()" [disabled]="deleting">
+      {{ (deleting ? 'admin.systemConfigs.deleteDialog.deleting' : 'admin.systemConfigs.deleteDialog.confirm') | translate }}
+    </button>
+  </mat-dialog-actions>
+</ng-template>

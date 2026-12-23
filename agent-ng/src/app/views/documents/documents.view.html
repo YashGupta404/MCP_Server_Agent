@@ -8,7 +8,7 @@
       </div>
     </div>
     <div class="docs__headerRight">
-      <button matIconButton type="button" routerLink="/admin" [attr.aria-label]="'admin.open' | translate" [matTooltip]="'admin.open' | translate">
+      <button matIconButton type="button" [matMenuTriggerFor]="settingsMenu" [attr.aria-label]="'admin.open' | translate" [matTooltip]="'admin.open' | translate">
         <mat-icon svgIcon="gear"></mat-icon>
       </button>
       <button
@@ -34,6 +34,17 @@
       </button>
     </div>
   </header>
+
+  <mat-menu #settingsMenu="matMenu" class="satori">
+    <button mat-menu-item type="button" routerLink="/admin">
+      <mat-icon svgIcon="dataset_linked"></mat-icon>
+      <span>{{ 'admin.profiles.title' | translate }}</span>
+    </button>
+    <button mat-menu-item type="button" routerLink="/admin/systems">
+      <mat-icon svgIcon="database"></mat-icon>
+      <span>{{ 'admin.systemConfigs.title' | translate }}</span>
+    </button>
+  </mat-menu>
 
   <mat-menu #profileMenu="matMenu" class="satori">
     <div class="docs__profileMenu" (click)="$event.stopPropagation()">

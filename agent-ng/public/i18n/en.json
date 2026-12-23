@@ -297,7 +297,7 @@
     "deleteError": "Could not delete this document."
   },
   "admin": {
-    "open": "Integration profiles",
+    "open": "Settings",
     "tag": "ADMIN",
     "back": "Back",
     "close": "Close",
@@ -337,6 +337,99 @@
       },
       "deleted": "\u201c{{name}}\u201d deleted",
       "deleteError": "Could not delete this profile."
+    },
+    "systemConfigs": {
+      "title": "Content systems",
+      "subtitle": "Connect the content systems that apps can store and find documents in.",
+      "new": "Add content system",
+      "loadError": "Could not load content systems.",
+      "retry": "Retry",
+      "search": "Find a content system",
+      "noMatch": "No content systems match your search.",
+      "empty": {
+        "title": "No content systems yet",
+        "body": "Add a content system so apps can store documents."
+      },
+      "virtualNote": "This is the built-in Content Innovation Cloud system. Add a content system to start managing systems here. After that, you can edit Content Innovation Cloud too.",
+      "types": {
+        "cic": "Content Innovation Cloud",
+        "onbase": "OnBase via Content Federation Services",
+        "nuxeo": "Nuxeo via Content Federation Services",
+        "alfresco": "Alfresco via Content Federation Services",
+        "perceptive": "Perceptive Content via Content Federation Services",
+        "other": "{{type}}"
+      },
+      "default": "Default",
+      "inactive": "Inactive",
+      "builtIn": "Built in",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteDialog": {
+        "title": "Delete content system?",
+        "body": "\u201c{{name}}\u201d will be removed. Apps can no longer store or find documents in it.",
+        "default": "This is the default system. Content Innovation Cloud becomes the default.",
+        "cancel": "Cancel",
+        "confirm": "Delete content system",
+        "deleting": "Deleting\u2026"
+      },
+      "deleted": "\u201c{{name}}\u201d deleted",
+      "deleteError": "Could not delete this content system.",
+      "form": {
+        "newTitle": "Add content system",
+        "editTitle": "Edit content system",
+        "loadError": "Could not load this content system.",
+        "firstNote": "This is your first content system. Saving it switches the deployment to managed content systems. Content Innovation Cloud stays available.",
+        "general": "General",
+        "friendlyName": "Friendly name",
+        "friendlyNameHint": "Use letters, numbers, spaces, hyphens, or underscores. Up to 50 characters. You can't change it later.",
+        "lockedHint": "You can't change this after the system is created.",
+        "description": "Description",
+        "descriptionHint": "Optional. Up to 255 characters.",
+        "systemType": "System type",
+        "systemTypeHint": "Select the content system to connect.",
+        "default": "Default system",
+        "defaultHint": "Apps use the default system when no other system is picked. Only one system can be the default.",
+        "defaultOffHint": "Content Innovation Cloud becomes the default when you save.",
+        "active": "Active",
+        "activeHint": "Turn off to stop apps from using this system.",
+        "activeDefaultHint": "The default system is always active.",
+        "cfs": "Content Federation Services",
+        "cfsIntro": "Enter the details of the system integration that connects to this content system.",
+        "systemIntegrationId": "System integration ID",
+        "systemIntegrationIdHint": "Create the system integration first in the CIC Administration Portal, then copy its ID.",
+        "baseUrl": "Base URL",
+        "baseUrlHint": "For example, https://api.cfs.app.hyland.com",
+        "cancel": "Cancel",
+        "save": "Save changes",
+        "saving": "Saving\u2026",
+        "saved": "\u201c{{name}}\u201d saved",
+        "saveError": "Could not save this content system.",
+        "forbidden": "You don't have permission to change content systems. Ask a UCEB administrator.",
+        "errors": {
+          "friendlyName": {
+            "required": "Enter a friendly name.",
+            "pattern": "Use only letters, numbers, spaces, hyphens, or underscores.",
+            "taken": "A content system with this name already exists."
+          },
+          "description": {
+            "pattern": "Use only letters, numbers, spaces, and . , - _ ( )"
+          },
+          "systemType": {
+            "required": "Select a system type."
+          },
+          "systemIntegrationId": {
+            "required": "Enter the system integration ID.",
+            "guid": "Enter a valid ID, like 3f2504e0-4f89-11d3-9a0c-0305e82c3301."
+          },
+          "baseUrl": {
+            "required": "Enter the base URL.",
+            "url": "Enter a URL that starts with https://"
+          },
+          "active": {
+            "defaultMustBeActive": "The default system must be active."
+          }
+        }
+      }
     },
     "wizard": {
       "newTitle": "New integration profile",

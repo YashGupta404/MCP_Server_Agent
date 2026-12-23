@@ -1,0 +1,38 @@
+.sl__ghostCard {
+  height: 72px;
+}
+
+.sl__search {
+  width: 100%;
+  margin-bottom: 12px;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    margin-inline: 8px 4px;
+  }
+}
+
+.sl__type {
+  margin: 4px 0 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.sl__description {
+  margin: 6px 0 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.sl__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.sl__dialogError {
+  color: var(--mat-sys-error);
+}

@@ -3,12 +3,12 @@
     <div class="ecm__brand">
       <img class="ecm__logo" src="hyland-agent-logo.png" alt="" />
       <div class="ecm__titles">
-        <div class="ecm__appName">Hyland Integrations Extension</div>
+        <div class="ecm__appName">Hyland Integrations Agent</div>
         <div class="ecm__appTag">DOCUMENT INTELLIGENCE</div>
       </div>
     </div>
     <div class="ecm__headerRight">
-      <button matIconButton type="button" routerLink="/admin" [attr.aria-label]="'admin.open' | translate" [matTooltip]="'admin.open' | translate">
+      <button matIconButton type="button" [matMenuTriggerFor]="settingsMenu" [attr.aria-label]="'admin.open' | translate" [matTooltip]="'admin.open' | translate">
         <mat-icon svgIcon="gear"></mat-icon>
       </button>
       <button matIconButton type="button" (click)="close()" [attr.aria-label]="'ecm.close' | translate">
@@ -16,6 +16,17 @@
       </button>
     </div>
   </header>
+
+  <mat-menu #settingsMenu="matMenu" class="satori">
+    <button mat-menu-item type="button" routerLink="/admin">
+      <mat-icon svgIcon="dataset_linked"></mat-icon>
+      <span>{{ 'admin.profiles.title' | translate }}</span>
+    </button>
+    <button mat-menu-item type="button" routerLink="/admin/systems">
+      <mat-icon svgIcon="database"></mat-icon>
+      <span>{{ 'admin.systemConfigs.title' | translate }}</span>
+    </button>
+  </mat-menu>
 
   <div class="ecm__body" [ngSwitch]="gate" [attr.aria-busy]="gate === 'checking'">
     <ng-container *ngSwitchCase="'checking'">

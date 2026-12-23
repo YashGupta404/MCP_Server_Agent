@@ -1,0 +1,184 @@
+<section class="adm">
+  <header class="adm__header">
+    <button matIconButton type="button" routerLink="/admin/systems" [attr.aria-label]="'admin.back' | translate" [matTooltip]="'admin.back' | translate">
+      <mat-icon svgIcon="arrow_left"></mat-icon>
+    </button>
+    <div class="adm__titles">
+      <div class="adm__title">{{ (isNew ? 'admin.systemConfigs.form.newTitle' : 'admin.systemConfigs.form.editTitle') | translate }}</div>
+      <div class="adm__tag">{{ 'admin.tag' | translate }}</div>
+    </div>
+    <button matIconButton type="button" (click)="close()" [attr.aria-label]="'admin.close' | translate">
+      <mat-icon svgIcon="x_small"></mat-icon>
+    </button>
+  </header>
+
+  <div class="adm__body" [attr.aria-busy]="state === 'loading'">
+    <div class="sf__sections" *ngIf="state === 'loading'" aria-hidden="true">
+      <div class="adm__card" *ngFor="let g of [1, 2]">
+        <div class="adm__ghostLine sf__ghostTitle"></div>
+        <div class="adm__ghost sf__ghostField"></div>
+        <div class="adm__ghost sf__ghostField"></div>
+      </div>
+    </div>
+
+    <div class="adm__alert adm__alert--error" *ngIf="state === 'error'" role="alert">
+      <mat-icon svgIcon="error" aria-hidden="true"></mat-icon>
+      <div class="adm__alertBody">{{ loadError }}</div>
+      <button matButton type="button" (click)="load()">{{ 'admin.systemConfigs.retry' | translate }}</button>
+    </div>
+
+    <form #form="ngForm" class="sf__sections" *ngIf="state === 'loaded'" (ngSubmit)="save()" novalidate>
+      <div class="adm__alert adm__alert--info" *ngIf="isNew && firstSystem">
+        <mat-icon svgIcon="info" aria-hidden="true"></mat-icon>
+        <div class="adm__alertBody">{{ 'admin.systemConfigs.form.firstNote' | translate }}</div>
+      </div>
+
+      <div class="adm__alert adm__alert--error" *ngIf="saveError" role="alert">
+        <mat-icon svgIcon="error" aria-hidden="true"></mat-icon>
+        <div class="adm__alertBody">{{ saveError }}</div>
+      </div>
+
+      <section class="adm__card" aria-labelledby="sf-general">
+        <h2 class="adm__heading" id="sf-general">{{ 'admin.systemConfigs.form.general' | translate }}</h2>
+
+        <mat-form-field class="sf__field" subscriptSizing="dynamic">
+          <mat-label>{{ 'admin.systemConfigs.form.friendlyName' | translate }}</mat-label>
+          <input
+            matInput
+            name="friendlyName"
+            #friendlyName="ngModel"
+            [(ngModel)]="draft.friendlyName"
+            (ngModelChange)="clearServerError('friendlyName')"
+            [disabled]="!isNew"
+            required
+            maxlength="50"
+            pattern="[a-zA-Z0-9 _\-]+"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <mat-hint>{{ (isNew ? 'admin.systemConfigs.form.friendlyNameHint' : 'admin.systemConfigs.form.lockedHint') | translate }}</mat-hint>
+          <mat-error *ngIf="friendlyName.hasError('required')">{{ 'admin.systemConfigs.form.errors.friendlyName.required' | translate }}</mat-error>
+          <mat-error *ngIf="friendlyName.hasError('pattern')">{{ 'admin.systemConfigs.form.errors.friendlyName.pattern' | translate }}</mat-error>
+          <mat-error *ngIf="friendlyName.hasError('server')">{{ serverErrors['friendlyName'] }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field class="sf__field" subscriptSizing="dynamic">
+          <mat-label>{{ 'admin.systemConfigs.form.description' | translate }}</mat-label>
+          <textarea
+            matInput
+            name="description"
+            #description="ngModel"
+            [(ngModel)]="draft.description"
+            (ngModelChange)="clearServerError('description')"
+            maxlength="255"
+            pattern="[\w\s.,\-_()]*"
+            rows="2"
+          ></textarea>
+          <mat-hint>{{ 'admin.systemConfigs.form.descriptionHint' | translate }}</mat-hint>
+          <mat-hint align="end">{{ draft.description?.length ?? 0 }} / 255</mat-hint>
+          <mat-error *ngIf="description.hasError('pattern')">{{ 'admin.systemConfigs.form.errors.description.pattern' | translate }}</mat-error>
+          <mat-error *ngIf="description.hasError('server')">{{ serverErrors['description'] }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field class="sf__field" subscriptSizing="dynamic">
+          <mat-label>{{ 'admin.systemConfigs.form.systemType' | translate }}</mat-label>
+          <mat-select
+            name="systemType"
+            #systemType="ngModel"
+            [(ngModel)]="draft.systemType"
+            (ngModelChange)="clearServerError('systemType')"
+            [disabled]="!isNew"
+            panelClass="satori"
+            required
+          >
+            <mat-option *ngFor="let t of types" [value]="t">{{ typeKey(t) | translate: { type: t } }}</mat-option>
+          </mat-select>
+          <mat-hint>{{ (isNew ? 'admin.systemConfigs.form.systemTypeHint' : 'admin.systemConfigs.form.lockedHint') | translate }}</mat-hint>
+          <mat-error *ngIf="systemType.hasError('required')">{{ 'admin.systemConfigs.form.errors.systemType.required' | translate }}</mat-error>
+          <mat-error *ngIf="systemType.hasError('server')">{{ serverErrors['systemType'] }}</mat-error>
+        </mat-form-field>
+
+        <div class="sf__toggle">
+          <mat-slide-toggle name="default" [(ngModel)]="draft.default" (ngModelChange)="onDefaultChange($event)" aria-describedby="sf-default-hint">
+            {{ 'admin.systemConfigs.form.default' | translate }}
+          </mat-slide-toggle>
+          <p class="sf__hint" id="sf-default-hint">
+            {{ (losesDefault ? 'admin.systemConfigs.form.defaultOffHint' : 'admin.systemConfigs.form.defaultHint') | translate }}
+          </p>
+        </div>
+
+        <div class="sf__toggle">
+          <mat-slide-toggle
+            name="active"
+            #active="ngModel"
+            [(ngModel)]="draft.active"
+            (ngModelChange)="clearServerError('active')"
+            [disabled]="draft.default"
+            aria-describedby="sf-active-hint"
+          >
+            {{ 'admin.systemConfigs.form.active' | translate }}
+          </mat-slide-toggle>
+          <p class="sf__hint" id="sf-active-hint">
+            {{ (draft.default ? 'admin.systemConfigs.form.activeDefaultHint' : 'admin.systemConfigs.form.activeHint') | translate }}
+          </p>
+          <p class="sf__error" *ngIf="serverErrors['active']" role="alert">{{ serverErrors['active'] }}</p>
+        </div>
+      </section>
+
+      <section class="adm__card" *ngIf="isCfs" aria-labelledby="sf-cfs">
+        <h2 class="adm__heading" id="sf-cfs">{{ 'admin.systemConfigs.form.cfs' | translate }}</h2>
+        <p class="adm__subtitle">{{ 'admin.systemConfigs.form.cfsIntro' | translate }}</p>
+
+        <mat-form-field class="sf__field" subscriptSizing="dynamic">
+          <mat-label>{{ 'admin.systemConfigs.form.systemIntegrationId' | translate }}</mat-label>
+          <input
+            matInput
+            name="systemIntegrationId"
+            #integrationId="ngModel"
+            [(ngModel)]="draft.systemIntegrationId"
+            (ngModelChange)="clearServerError('systemIntegrationId')"
+            required
+            [pattern]="guidPattern"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <mat-hint>{{ 'admin.systemConfigs.form.systemIntegrationIdHint' | translate }}</mat-hint>
+          <mat-error *ngIf="integrationId.hasError('required')">{{ 'admin.systemConfigs.form.errors.systemIntegrationId.required' | translate }}</mat-error>
+          <mat-error *ngIf="integrationId.hasError('pattern')">{{ 'admin.systemConfigs.form.errors.systemIntegrationId.guid' | translate }}</mat-error>
+          <mat-error *ngIf="integrationId.hasError('server')">{{ serverErrors['systemIntegrationId'] }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field class="sf__field" subscriptSizing="dynamic">
+          <mat-label>{{ 'admin.systemConfigs.form.baseUrl' | translate }}</mat-label>
+          <input
+            matInput
+            type="url"
+            name="baseUrl"
+            #baseUrl="ngModel"
+            [(ngModel)]="draft.baseUrl"
+            (ngModelChange)="clearServerError('baseUrl')"
+            required
+            pattern="https://\S+"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <mat-hint>{{ 'admin.systemConfigs.form.baseUrlHint' | translate }}</mat-hint>
+          <mat-error *ngIf="baseUrl.hasError('required')">{{ 'admin.systemConfigs.form.errors.baseUrl.required' | translate }}</mat-error>
+          <mat-error *ngIf="baseUrl.hasError('pattern')">{{ 'admin.systemConfigs.form.errors.baseUrl.url' | translate }}</mat-error>
+          <mat-error *ngIf="baseUrl.hasError('server')">{{ serverErrors['baseUrl'] }}</mat-error>
+        </mat-form-field>
+      </section>
+    </form>
+  </div>
+
+  <footer class="adm__footer" *ngIf="state === 'loaded'">
+    <span class="adm__footerState"></span>
+    <div class="adm__footerActions">
+      <button matButton type="button" routerLink="/admin/systems" [disabled]="saving">{{ 'admin.systemConfigs.form.cancel' | translate }}</button>
+      <button matButton="filled" type="button" (click)="save()" [disabled]="saving">
+        <mat-icon svgIcon="check"></mat-icon>
+        {{ (saving ? 'admin.systemConfigs.form.saving' : 'admin.systemConfigs.form.save') | translate }}
+      </button>
+    </div>
+  </footer>
+</section>

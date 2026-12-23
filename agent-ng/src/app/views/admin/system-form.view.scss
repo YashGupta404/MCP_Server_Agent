@@ -1,0 +1,38 @@
+.sf__sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sf__field {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.sf__toggle {
+  margin-top: 16px;
+}
+
+.sf__hint,
+.sf__error {
+  margin: 4px 0 0;
+  font: var(--mat-sys-body-small);
+}
+
+.sf__hint {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.sf__error {
+  color: var(--mat-sys-error);
+}
+
+.sf__ghostTitle {
+  width: 40%;
+}
+
+.sf__ghostField {
+  height: 48px;
+  margin-top: 12px;
+}

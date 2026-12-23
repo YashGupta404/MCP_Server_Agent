@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { SystemConfig } from '../types/system-config.model';
+import { SystemConfig, SystemConfigDetail } from '../types/system-config.model';
 import { BffApiService } from './bff/bff-api.service';
 import { panelState, panelTabId } from './panel-tab';
 import { Settings } from './settings';
@@ -19,6 +19,25 @@ export class SystemConfigService {
       // A tab's panel starts without a system; it never inherits another tab's pick.
       active: panelTabId !== null ? panelState.system : data.active ?? '',
     };
+  }
+
+  get(systemType: string, id: string): Promise<SystemConfigDetail> {
+    return this.bff.get<SystemConfigDetail>(`/api/admin/system-configs/${encodeURIComponent(systemType)}/${encodeURIComponent(id)}`);
+  }
+
+  create(config: SystemConfigDetail): Promise<unknown> {
+    return this.bff.post('/api/admin/system-configs', config);
+  }
+
+  update(config: SystemConfigDetail): Promise<unknown> {
+    return this.bff.put(
+      `/api/admin/system-configs/${encodeURIComponent(config.systemType)}/${encodeURIComponent(config.systemConfigId ?? '')}`,
+      config,
+    );
+  }
+
+  remove(systemType: string, id: string): Promise<unknown> {
+    return this.bff.delete(`/api/admin/system-configs/${encodeURIComponent(systemType)}/${encodeURIComponent(id)}`);
   }
 
   async setActive(friendlyName: string): Promise<string> {

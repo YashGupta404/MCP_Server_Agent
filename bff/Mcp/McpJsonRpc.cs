@@ -675,9 +675,11 @@ static class McpJsonRpc
                 list.Add(new
                 {
                     friendlyName,
+                    systemConfigId = Str(item, "systemConfigId", "SystemConfigId") ?? "",
                     systemType = Str(item, "systemType", "SystemType") ?? "",
                     description = Str(item, "description", "Description") ?? "",
                     isDefault = Bool(item, "default", "Default", "isDefault"),
+                    enabled = Bool(item, "active", "Active"),
                     isActive = string.Equals(friendlyName, active, StringComparison.OrdinalIgnoreCase),
                 });
             }

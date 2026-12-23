@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterModule, Routes } from '@angular/router';
@@ -17,15 +18,20 @@ import { SatCategoryTag, SatStatusTag } from '@hylandsoftware/satori-ui/tag';
 import { ProfileListView } from './profile-list.view';
 import { ProfileReviewComponent } from './profile-review.component';
 import { ProfileWizardView } from './profile-wizard.view';
+import { SystemFormView } from './system-form.view';
+import { SystemListView } from './system-list.view';
 
 const ROUTES: Routes = [
   { path: '', component: ProfileListView },
+  { path: 'systems', component: SystemListView },
+  { path: 'systems/new', component: SystemFormView },
+  { path: 'systems/:type/:id', component: SystemFormView },
   { path: 'new', component: ProfileWizardView },
   { path: ':id', component: ProfileWizardView },
 ];
 
 @NgModule({
-  declarations: [ProfileListView, ProfileWizardView, ProfileReviewComponent],
+  declarations: [ProfileListView, ProfileWizardView, ProfileReviewComponent, SystemListView, SystemFormView],
   imports: [
     CommonModule,
     FormsModule,
@@ -37,6 +43,7 @@ const ROUTES: Routes = [
     MatInputModule,
     MatProgressBarModule,
     MatSelectModule,
+    MatSlideToggleModule,
     MatSnackBarModule,
     MatTooltipModule,
     TranslateModule,
