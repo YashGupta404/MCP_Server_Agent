@@ -444,21 +444,20 @@ static class HixEndpoints
             if (string.IsNullOrWhiteSpace(name))
                 return Results.Json(new { error = "system_config_get_failed", detail = "Could not read the system configuration's name." }, statusCode: 502);
 
-            // UCEB refuses to delete a system configuration that a solution configuration still references.
-            var solutionDeleted = await McpSystemScope.RunAsync(httpFactory, mcp, name, log, async () =>
+            // Read-only backup + an explicitly named delete, so no McpSystemScope (it queues behind catalog loads).
+            McpJsonRpc.SystemOverride.Value = name;
+            var current = await McpJsonRpc.CallToolAsync(httpFactory, mcp, "get_solution_configurations", new { }, log, cts.Token);
+            if (current.TrimStart().StartsWith('{'))
             {
-                var current = await McpJsonRpc.CallToolAsync(httpFactory, mcp, "get_solution_configurations", new { }, log, cts.Token);
-                if (current.TrimStart().StartsWith('{'))
-                {
-                    var backupDir = Path.Combine(app.Environment.ContentRootPath, "config-backups", "deleted-systems");
-                    Directory.CreateDirectory(backupDir);
-                    var safe = string.Concat(name.Select(c => char.IsLetterOrDigit(c) ? c : '_'));
-                    await File.WriteAllTextAsync(Path.Combine(backupDir, $"{safe}-{DateTime.UtcNow:yyyyMMdd-HHmmss}.json"), current, cts.Token);
-                }
-                var (solText, solError) = await McpJsonRpc.CallToolWithStatusAsync(httpFactory, mcp, "delete_solution_configuration", new { systemFriendlyName = name }, log, cts.Token);
-                return SystemConfigAdmin.Failure(solText, solError, "solution_config_delete_failed");
-            }, cts.Token);
-            if (solutionDeleted is { } solFailed) return solFailed;
+                var backupDir = Path.Combine(app.Environment.ContentRootPath, "config-backups", "deleted-systems");
+                Directory.CreateDirectory(backupDir);
+                var safe = string.Concat(name.Select(c => char.IsLetterOrDigit(c) ? c : '_'));
+                await File.WriteAllTextAsync(Path.Combine(backupDir, $"{safe}-{DateTime.UtcNow:yyyyMMdd-HHmmss}.json"), current, cts.Token);
+            }
+
+            // UCEB refuses to delete a system configuration that a solution configuration still references.
+            var (solText, solError) = await McpJsonRpc.CallToolWithStatusAsync(httpFactory, mcp, "delete_solution_configuration", new { systemFriendlyName = name }, log, cts.Token);
+            if (SystemConfigAdmin.Failure(solText, solError, "solution_config_delete_failed") is { } solFailed) return solFailed;
             ProfileCatalog.Invalidate(name);
 
             var (text, isError) = await McpJsonRpc.CallToolWithStatusAsync(httpFactory, mcp, "delete_system_configuration", new { systemType = type, systemConfigId }, log, cts.Token);
