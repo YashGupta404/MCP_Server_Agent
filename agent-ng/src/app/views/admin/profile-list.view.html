@@ -43,7 +43,7 @@
     </div>
 
     <div class="pl__list" *ngIf="state === 'loaded'">
-      <article class="adm__card pl__card" *ngFor="let p of profiles">
+      <article class="adm__card pl__card" *ngFor="let p of profiles; trackBy: trackById">
         <div class="pl__cardTop">
           <h2 class="pl__name">{{ p.name }}</h2>
           <sat-category-tag category="blue">{{ lobName(p.lob) }}</sat-category-tag>

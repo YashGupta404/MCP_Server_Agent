@@ -69,7 +69,10 @@ export class SystemFormView implements OnInit {
       }
       this.state = 'loaded';
     } catch (e: any) {
-      this.loadError = e?.message || this.translate.instant('admin.systemConfigs.form.loadError');
+      this.loadError =
+        e instanceof BffError && e.status === 403
+          ? this.translate.instant('admin.systemConfigs.form.forbidden', { type, perm: type?.toLowerCase() })
+          : e?.message || this.translate.instant('admin.systemConfigs.form.loadError');
       this.state = 'error';
     }
     this.cdr.detectChanges();
@@ -134,7 +137,7 @@ export class SystemFormView implements OnInit {
     if (!Object.keys(fields).length || (e instanceof BffError && e.status === 403)) {
       this.saveError =
         e instanceof BffError && e.status === 403
-          ? this.translate.instant('admin.systemConfigs.form.forbidden')
+          ? this.translate.instant('admin.systemConfigs.form.forbidden', { type: this.draft.systemType, perm: this.draft.systemType.toLowerCase() })
           : e?.message || this.translate.instant('admin.systemConfigs.form.saveError');
     }
   }

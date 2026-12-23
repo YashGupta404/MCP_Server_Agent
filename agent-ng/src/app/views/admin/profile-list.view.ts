@@ -65,6 +65,10 @@ export class ProfileListView implements OnInit, OnDestroy {
     return lobLabel(this.translate, lob);
   }
 
+  trackById(_: number, p: IntegrationProfile): string {
+    return p.id;
+  }
+
   identifier(p: IntegrationProfile): string {
     const id = p.identifier;
     return [id.hostName, id.pathParam, id.queryParam ? `?${id.queryParam}` : ''].filter(Boolean).join(' ');

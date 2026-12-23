@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, OnInit, TemplateRef, ViewChild } from '@a
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
+import { BffError } from '../../services/bff/bff-api.service';
 import { SystemConfigService } from '../../services/system-config.service';
 import { SystemConfig } from '../../types/system-config.model';
 import { isVirtualSystem, systemTypeKey } from './system-type';
@@ -98,7 +99,10 @@ export class SystemListView implements OnInit {
       );
       await this.load();
     } catch (e: any) {
-      this.deleteError = e?.message || this.translate.instant('admin.systemConfigs.deleteError');
+      this.deleteError =
+        e instanceof BffError && e.status === 403
+          ? this.translate.instant('admin.systemConfigs.form.forbidden', { type: target.systemType, perm: target.systemType.toLowerCase() })
+          : e?.message || this.translate.instant('admin.systemConfigs.deleteError');
     } finally {
       this.deleting = false;
       this.cdr.detectChanges();

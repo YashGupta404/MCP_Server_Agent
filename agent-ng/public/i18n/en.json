@@ -366,7 +366,7 @@
       "delete": "Delete",
       "deleteDialog": {
         "title": "Delete content system?",
-        "body": "\u201c{{name}}\u201d will be removed. Apps can no longer store or find documents in it.",
+        "body": "\u201c{{name}}\u201d and its solution configuration will be removed. Apps can no longer store or find documents in it.",
         "default": "This is the default system. Content Innovation Cloud becomes the default.",
         "cancel": "Cancel",
         "confirm": "Delete content system",
@@ -404,7 +404,7 @@
         "saving": "Saving\u2026",
         "saved": "\u201c{{name}}\u201d saved",
         "saveError": "Could not save this content system.",
-        "forbidden": "You don't have permission to change content systems. Ask a UCEB administrator.",
+        "forbidden": "The UCEB account the server signs in with can't change {{type}} content systems. It needs the uceb.{{perm}}_configuration.write permission.",
         "errors": {
           "friendlyName": {
             "required": "Enter a friendly name.",

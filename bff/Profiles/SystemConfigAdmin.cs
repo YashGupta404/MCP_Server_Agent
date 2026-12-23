@@ -125,6 +125,12 @@ static class SystemConfigAdmin
         };
     }
 
+    public static string? FriendlyName(string text)
+    {
+        try { return Str(FindModel(JsonNode.Parse(text))?["friendlyName"]); }
+        catch (JsonException) { return null; }
+    }
+
     private static string? Str(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
     private static bool Bool(JsonNode? n) => n is JsonValue v && v.TryGetValue<bool>(out var b) && b;

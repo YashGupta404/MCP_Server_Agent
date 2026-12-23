@@ -437,10 +437,33 @@ static class HixEndpoints
             if (type is null || !Guid.TryParse(systemConfigId, out _))
                 return Results.Json(new { error = "missing_fields", detail = "A valid systemType and systemConfigId are required." }, statusCode: 400);
 
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+            var (stored, storedError) = await McpJsonRpc.CallToolWithStatusAsync(httpFactory, mcp, "get_system_configuration", new { systemType = type, systemConfigId }, log, cts.Token);
+            if (SystemConfigAdmin.Failure(stored, storedError, "system_config_get_failed") is { } getFailed) return getFailed;
+            var name = SystemConfigAdmin.FriendlyName(stored);
+            if (string.IsNullOrWhiteSpace(name))
+                return Results.Json(new { error = "system_config_get_failed", detail = "Could not read the system configuration's name." }, statusCode: 502);
+
+            // UCEB refuses to delete a system configuration that a solution configuration still references.
+            var solutionDeleted = await McpSystemScope.RunAsync(httpFactory, mcp, name, log, async () =>
+            {
+                var current = await McpJsonRpc.CallToolAsync(httpFactory, mcp, "get_solution_configurations", new { }, log, cts.Token);
+                if (current.TrimStart().StartsWith('{'))
+                {
+                    var backupDir = Path.Combine(app.Environment.ContentRootPath, "config-backups", "deleted-systems");
+                    Directory.CreateDirectory(backupDir);
+                    var safe = string.Concat(name.Select(c => char.IsLetterOrDigit(c) ? c : '_'));
+                    await File.WriteAllTextAsync(Path.Combine(backupDir, $"{safe}-{DateTime.UtcNow:yyyyMMdd-HHmmss}.json"), current, cts.Token);
+                }
+                var (solText, solError) = await McpJsonRpc.CallToolWithStatusAsync(httpFactory, mcp, "delete_solution_configuration", new { systemFriendlyName = name }, log, cts.Token);
+                return SystemConfigAdmin.Failure(solText, solError, "solution_config_delete_failed");
+            }, cts.Token);
+            if (solutionDeleted is { } solFailed) return solFailed;
+            ProfileCatalog.Invalidate(name);
+
             var (text, isError) = await McpJsonRpc.CallToolWithStatusAsync(httpFactory, mcp, "delete_system_configuration", new { systemType = type, systemConfigId }, log, cts.Token);
             if (SystemConfigAdmin.Failure(text, isError, "system_config_delete_failed") is { } failed) return failed;
-            log.LogInformation("[/api/admin/system-configs] deleted {Type} {Id}", type, systemConfigId);
+            log.LogInformation("[/api/admin/system-configs] deleted {Type} {Id} ({Name}) and its solution configuration", type, systemConfigId, name);
             return Results.Json(new { deleted = true });
         });
 
